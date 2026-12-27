@@ -27,6 +27,7 @@ services:
       COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:-}
       COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
       COGNITO_DOMAIN: ${COGNITO_DOMAIN:-}
+      FACE_KEY: ${FACE_KEY:-}
     ports:
       - "127.0.0.1:${PORT:-3100}:3100"
 volumes:

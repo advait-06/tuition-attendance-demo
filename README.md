@@ -1,4 +1,4 @@
-# Classroom attendance · Phase 5 local preview
+# Classroom attendance · Phase 6 local preview
 
 The main attendance page and administrator dashboard use a same-origin API.
 See the [local setup](backend/README.md) and [authentication and API guide](backend/API.md).
@@ -22,8 +22,8 @@ separate temporary server with synthetic users and the local PostgreSQL database
 * Attendance requires a connection. On a lost response the client retries once
   with the same event key. Check current status before entering another action.
   Student edits use optimistic versions. Archive preserves history.
-* This preview is manual attendance only. The kiosk route shows an unavailable
-  message until the secure biometric workflow is ready. No image is collected.
+* [Face attendance and kiosk setup](backend/FACES.md) is opt-in. This is
+  a local pilot with synthetic tests. Keep manual attendance available.
   The original standalone files in tuition-attendance-demo-amplify-ready and
   historical ZIP files are unchanged. They are not part of this cloud build.
 * Do not publish this preview to the live Amplify branch. Hosting must route

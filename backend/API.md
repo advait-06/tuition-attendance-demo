@@ -44,7 +44,7 @@ a different issuer without migrating identities.
 | POST /students | Admin. name, cls, optional rollNumber, guardianName, guardianPhone |
 | PATCH /students/:id | Admin. version required, optional student fields or active |
 | DELETE /students/:id and POST /students/:id/restore | Admin. Preserve history |
-| GET and PATCH /settings | Members read, admins write. timezone, lateAfter (HH:mm), classDays (Sunday 0), absenceThreshold, checkoutRequired, contactName, contactEmail |
+| GET and PATCH /settings | Members read, admins write. faceMatchingEnabled, timezone, lateAfter (HH:mm), classDays (Sunday 0), absenceThreshold, checkoutRequired, contactName, contactEmail |
 | POST /attendance/events | Members. studentId, action (checkIn or checkOut), idempotencyKey (UUID) |
 | GET /attendance and GET /reports | Members. JSON daily records with events. start and end as YYYY-MM-DD, optional studentId, limit and offset. Defaults to today, 250 rows |
 | GET /attendance/today and GET /attendance/:id/events | Members. Institute date or ordered event history |
@@ -54,9 +54,13 @@ a different issuer without migrating identities.
 | GET /alerts/absences | Members. Checks completed scheduled days over the past year, excluding planned absences |
 | POST /members/invite | Admin. email. Returns a single-use code valid for 24 hours |
 | POST /members/accept | Signed-in user. code and idToken with matching subject and verified email. Creates teacher membership |
+| POST /students/:id/face-template | Admin. descriptor, consent set to true, reference |
+| DELETE /students/:id/face-template | Admin. Withdraw and delete even if matching is disabled |
+| POST /face-matches | Staff. descriptor. Returns studentId or null for confirmation |
+| POST /kiosks/scan | Device only. descriptor and idempotencyKey UUID. Returns recorded, recent or unmatched |
 | POST and GET /kiosks | Admin. POST label returns a ten-minute pairing code |
 | POST /kiosks/pair | Single-use code returns a 12-hour device token |
-| GET /kiosks/me | Device bearer token. Only device ID and label |
+| GET /kiosks/me | Device bearer token. Only device ID, label and readiness |
 | DELETE /kiosks/:id | Admin. Immediately revokes pairing and device access |
 
 Use JSON request bodies. Reuse the same UUID only for retries of the same event.
@@ -65,7 +69,7 @@ again. On 403 verify membership and role. On 503 retry transient operations
 with backoff. Do not automatically replay non-idempotent creates.
 
 Invitation delivery is manual. Protect codes like passwords and keep request
-bodies out of logs. No email is sent. Kiosk attendance, biometrics, cloud exports,
+bodies out of logs. No email is sent. Cloud exports,
 legacy migration, API Gateway throttling, production secret management and
 live provider testing are outside this local milestone. Before
 deployment verify Cognito callback URLs, revocation and session expiry against

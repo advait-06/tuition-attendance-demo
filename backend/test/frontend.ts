@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { api } from "../src/api.js";
 import { pool } from "../src/db.js";
 import { frontend } from "../src/frontend.js";
 
 test("two isolated browsers synchronize via PostgreSQL and keep browser data", async () => {
+  process.env.FACE_KEY = randomBytes(32).toString("hex");
   const db = pool(),
     owner = pool(true);
   const [tenant, x, y] = [randomUUID(), randomUUID(), randomUUID()];
@@ -94,6 +95,7 @@ test("two isolated browsers synchronize via PostgreSQL and keep browser data", a
     await a.locator("#plans", { hasText: "Planned trip" }).waitFor();
     await a.click("[data-remove]");
     await a.locator("[data-remove]").waitFor({ state: "detached" });
+    await a.check("#faceEnabled");
     await a.selectOption("#checkoutRule", "required");
     await a.click("#saveSettings");
     await a.locator("#message", { hasText: "Settings saved" }).waitFor();
@@ -123,6 +125,57 @@ test("two isolated browsers synchronize via PostgreSQL and keep browser data", a
     await b.goto(origin + "/index.html");
     await b.locator("[role=status]", { hasText: "Synced" }).waitFor();
     assert.equal(await b.isVisible(".heading button"), false);
+    assert.ok(await a.isChecked("#faceEnabled"));
+    await a.fill("#deviceLabel", "Front desk");
+    await a.click("#registerDevice");
+    await a.locator("#pairCode", { hasText: /[a-zA-Z0-9_-]{43}/ }).waitFor();
+    const code = await a.innerText("#pairCode");
+    await a.goto(origin + "/index.html");
+    await a.locator("[role=status]", { hasText: "Synced" }).waitFor();
+    await a.evaluate("FaceCapture.load()");
+    await a.evaluate(
+      "FaceCapture.photo=async()=>Array.from({length:128},(_,i)=>i===1?1:0)",
+    );
+    await a.click(".heading button");
+    await a.getByText("Edit", { exact: true }).click();
+    await a.fill("#reference", "Synthetic consent");
+    await a.check("#consent");
+    await a.click("#enroll");
+    await a.locator("#faceMessage", { hasText: "Face enrolled" }).waitFor();
+    const kiosk = await browser.newPage();
+    kiosk.setDefaultTimeout(8000);
+    await kiosk.goto(origin + "/kiosk.html");
+    await kiosk.fill("#code", code);
+    await kiosk.click("#pair");
+    await kiosk.locator("#start").waitFor();
+    await kiosk.evaluate(
+      "FaceCapture.start=async()=>{};FaceCapture.descriptors=async()=>[Array.from({length:128},(_,i)=>i===1?1:0)]",
+    );
+    await owner.query(
+      "UPDATE tuition.attendance_events SET occurred_at=occurred_at-interval '45 seconds' WHERE institute_id=$1",
+      [tenant],
+    );
+    await kiosk.click("#start");
+    await kiosk.locator("#detail", { hasText: "Checked in" }).waitFor();
+    assert.equal(await kiosk.innerText("#student"), "Synthetic Learner");
+    await a.getByText("Done", { exact: true }).click();
+    await a.goto(origin + "/admin.html");
+    await a.locator("[role=status]", { hasText: "Synced" }).waitFor();
+    await a.click("#listDevices");
+    await a.getByText("Revoke", { exact: true }).click();
+    await kiosk.locator("#pairForm").waitFor({ timeout: 12000 });
+    assert.equal(
+      await kiosk.evaluate(() => sessionStorage.getItem("classroom.kiosk")),
+      null,
+    );
+    await kiosk.close();
+    await a.goto(origin + "/index.html");
+    await a.locator("[role=status]", { hasText: "Synced" }).waitFor();
+    await a.click(".heading button");
+    await a.getByText("Edit", { exact: true }).click();
+    a.once("dialog", (d) => d.accept());
+    await a.click("#withdraw");
+    await a.locator("#faceMessage", { hasText: "Template removed" }).waitFor();
     await b.goto(origin + "/kiosk.html");
     await b.locator("#student").waitFor();
   } finally {
@@ -130,10 +183,12 @@ test("two isolated browsers synchronize via PostgreSQL and keep browser data", a
     await app.close();
     try {
       for (const table of [
+        "face_templates",
         "audit_logs",
         "planned_absences",
         "attendance_events",
         "attendance_records",
+        "kiosk_devices",
         "students",
         "institute_settings",
         "memberships",

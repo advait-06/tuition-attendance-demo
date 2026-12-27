@@ -102,7 +102,7 @@ window.AttendanceStore = (() => {
       const error = (await r.json().catch(() => ({}))).error;
       throw Object.assign(
         Error(
-          r.status === 409
+          r.status === 409 && !path.endsWith("/face-template")
             ? "Record changed. Review the latest data before retrying."
             : error || "Unable to reach the attendance service.",
         ),
@@ -317,6 +317,18 @@ window.AttendanceStore = (() => {
     report,
     fail,
     lastEvent: (r) => r?.events?.at(-1),
+    identify: (descriptor) => request("/face-matches", "POST", { descriptor }),
+    template: (id, data) =>
+      write(() =>
+        request(
+          "/students/" + id + "/face-template",
+          data ? "POST" : "DELETE",
+          data,
+        ),
+      ),
+    devices: () => request("/kiosks"),
+    register: (label) => write(() => request("/kiosks", "POST", { label })),
+    revoke: (id) => write(() => request("/kiosks/" + id, "DELETE")),
     saveStudent: (id, details) =>
       write(() =>
         request(

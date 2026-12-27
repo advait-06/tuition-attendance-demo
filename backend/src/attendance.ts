@@ -4,14 +4,15 @@ const id = z.uuid(),
   date = z.iso.date();
 const eventFields =
   'id,record_id AS "recordId",event_type AS type,occurred_at AS at,method,sequence_no AS sequence';
-async function config({ c, admin }: Context) {
+async function config({ c, admin }: Pick<Context, "c" | "admin">) {
   const row = (
     await c.query(
-      `SELECT timezone,late_after AS "lateAfter",class_days AS "classDays",absence_threshold AS "absenceThreshold",checkout_required AS "checkoutRequired"${admin ? ',contact_email AS "contactEmail",contact_name AS "contactName"' : ""} FROM tuition.institute_settings`,
+      `SELECT face_matching_enabled AS "faceMatchingEnabled",timezone,late_after AS "lateAfter",class_days AS "classDays",absence_threshold AS "absenceThreshold",checkout_required AS "checkoutRequired"${admin ? ',contact_email AS "contactEmail",contact_name AS "contactName"' : ""} FROM tuition.institute_settings`,
     )
   ).rows[0];
   return (
     row ?? {
+      faceMatchingEnabled: false,
       timezone: "Asia/Kolkata",
       lateAfter: "16:15:00",
       classDays: [1, 2, 3, 4, 5, 6],
@@ -42,96 +43,7 @@ export function attendance(route: Route) {
         idempotencyKey: id,
       })
       .parse(req.body);
-    await c.query(
-      "SELECT pg_advisory_xact_lock(hashtextextended(current_setting('app.institute') || lower($1),0))",
-      [studentId],
-    );
-    const student = (
-      await c.query(
-        "SELECT class_name,active FROM tuition.students WHERE id=$1",
-        [studentId],
-      )
-    ).rows[0];
-    need(student);
-    const old = (
-      await c.query(
-        "SELECT e.*,r.student_id FROM tuition.attendance_events e JOIN tuition.attendance_records r ON r.id=e.record_id AND r.institute_id=e.institute_id WHERE e.idempotency_key=$1",
-        [idempotencyKey],
-      )
-    ).rows[0];
-    if (old) {
-      need(
-        old.actor_id === actor &&
-          old.student_id === studentId &&
-          old.event_type === action,
-        409,
-        "Request key already used",
-      );
-      return (
-        await c.query(
-          "SELECT " +
-            eventFields +
-            " FROM tuition.attendance_events WHERE id=$1",
-          [old.id],
-        )
-      ).rows[0];
-    }
-    need(student.active, 409, "Inactive student");
-    const s = await config(ctx);
-    const clock = (
-      await c.query(
-        "SELECT at,(at AT TIME ZONE $1)::date::text AS day,(at AT TIME ZONE $1)::time > $2::time AS late FROM (SELECT date_trunc('milliseconds',clock_timestamp()) at) t",
-        [s.timezone, s.lateAfter],
-      )
-    ).rows[0];
-    await c.query(
-      "INSERT INTO tuition.attendance_records(institute_id,student_id,attendance_date,class_snapshot,status) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-      [
-        tenant,
-        studentId,
-        clock.day,
-        student.class_name,
-        clock.late ? "Late" : "Present",
-      ],
-    );
-    const record = (
-      await c.query(
-        "SELECT id FROM tuition.attendance_records WHERE student_id=$1 AND attendance_date=$2 FOR UPDATE",
-        [studentId, clock.day],
-      )
-    ).rows[0];
-    const last = (
-      await c.query(
-        "SELECT sequence_no,event_type FROM tuition.attendance_events WHERE record_id=$1 ORDER BY sequence_no DESC LIMIT 1",
-        [record.id],
-      )
-    ).rows[0];
-    need(
-      action === (last?.event_type === "checkIn" ? "checkOut" : "checkIn"),
-      409,
-      "Unexpected event sequence",
-    );
-    const event = (
-      await c.query(
-        `INSERT INTO tuition.attendance_events(institute_id,record_id,sequence_no,event_type,occurred_at,method,actor_id,idempotency_key,actor_label) VALUES($1,$2,$3,$4,$5,'manual',$6,$7,$8) RETURNING ${eventFields}`,
-        [
-          tenant,
-          record.id,
-          (last?.sequence_no ?? 0) + 1,
-          action,
-          clock.at,
-          actor,
-          idempotencyKey,
-          ctx.actorLabel,
-        ],
-      )
-    ).rows[0];
-    await c.query(
-      "UPDATE tuition.attendance_records SET first_check_in=coalesce(first_check_in,$2),last_check_out=$3,updated_at=clock_timestamp() WHERE id=$1",
-      [record.id, clock.at, action === "checkOut" ? clock.at : null],
-    );
-    await audit("attendance." + action, event.id);
-    return event;
+    return recordEvent(ctx, studentId, idempotencyKey, action);
   });
   route("GET", "/attendance/:id/events", async ({ c, req }) => {
     const record = z.object({ id }).parse(req.params).id;
@@ -266,4 +178,111 @@ WHERE ($6 OR attendance_date BETWEEN $1 AND $2) AND ($3::uuid IS NULL OR student
       )
     ).rows;
   });
+}
+
+export async function recordEvent(
+  ctx: Pick<Context, "c" | "tenant" | "actorLabel" | "admin" | "audit"> & {
+    actor?: string;
+  },
+  studentId: string,
+  idempotencyKey: string,
+  action?: string,
+  device?: string,
+) {
+  const { c, tenant, actor, audit } = ctx;
+  await c.query(
+    "SELECT pg_advisory_xact_lock(hashtextextended(current_setting('app.institute') || lower($1),0))",
+    [studentId],
+  );
+  const student = (
+    await c.query(
+      "SELECT class_name,active FROM tuition.students WHERE id=$1",
+      [studentId],
+    )
+  ).rows[0];
+  need(student);
+  const old = (
+    await c.query(
+      "SELECT e.*,r.student_id FROM tuition.attendance_events e JOIN tuition.attendance_records r ON r.id=e.record_id AND r.institute_id=e.institute_id WHERE e.idempotency_key=$1",
+      [idempotencyKey],
+    )
+  ).rows[0];
+  if (old) {
+    need(
+      (device ? old.device_id === device : old.actor_id === actor) &&
+        old.student_id === studentId &&
+        (!action || old.event_type === action),
+      409,
+      "Request key already used",
+    );
+    return (
+      await c.query(
+        "SELECT " + eventFields + " FROM tuition.attendance_events WHERE id=$1",
+        [old.id],
+      )
+    ).rows[0];
+  }
+  need(student.active, 409, "Inactive student");
+  const s = await config(ctx);
+  const clock = (
+    await c.query(
+      "SELECT at,(at AT TIME ZONE $1)::date::text AS day,(at AT TIME ZONE $1)::time > $2::time AS late FROM (SELECT date_trunc('milliseconds',clock_timestamp()) at) t",
+      [s.timezone, s.lateAfter],
+    )
+  ).rows[0];
+  await c.query(
+    "INSERT INTO tuition.attendance_records(institute_id,student_id,attendance_date,class_snapshot,status) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+    [
+      tenant,
+      studentId,
+      clock.day,
+      student.class_name,
+      clock.late ? "Late" : "Present",
+    ],
+  );
+  const record = (
+    await c.query(
+      "SELECT id FROM tuition.attendance_records WHERE student_id=$1 AND attendance_date=$2 FOR UPDATE",
+      [studentId, clock.day],
+    )
+  ).rows[0];
+  const last = (
+    await c.query(
+      "SELECT sequence_no,event_type,occurred_at FROM tuition.attendance_events WHERE record_id=$1 ORDER BY sequence_no DESC LIMIT 1",
+      [record.id],
+    )
+  ).rows[0];
+  if (device) {
+    if (last && clock.at.getTime() - last.occurred_at.getTime() < 30000)
+      return null;
+    action = last?.event_type === "checkIn" ? "checkOut" : "checkIn";
+  }
+  need(
+    action === (last?.event_type === "checkIn" ? "checkOut" : "checkIn"),
+    409,
+    "Unexpected event sequence",
+  );
+  const event = (
+    await c.query(
+      `INSERT INTO tuition.attendance_events(institute_id,record_id,sequence_no,event_type,occurred_at,method,actor_id,idempotency_key,actor_label,device_id) VALUES($1,$2,$3,$4,$5,$9,$6,$7,$8,$10) RETURNING ${eventFields}`,
+      [
+        tenant,
+        record.id,
+        (last?.sequence_no ?? 0) + 1,
+        action,
+        clock.at,
+        device ? null : actor,
+        idempotencyKey,
+        ctx.actorLabel,
+        device ? "camera" : "manual",
+        device ?? null,
+      ],
+    )
+  ).rows[0];
+  await c.query(
+    "UPDATE tuition.attendance_records SET first_check_in=coalesce(first_check_in,$2),last_check_out=$3,updated_at=clock_timestamp() WHERE id=$1",
+    [record.id, clock.at, action === "checkOut" ? clock.at : null],
+  );
+  await audit("attendance." + action, event.id);
+  return event;
 }

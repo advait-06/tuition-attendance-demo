@@ -9,6 +9,18 @@ export function frontend(app: FastifyInstance, root: string) {
     "/admin.html",
     "/kiosk.html",
     "/shared.js",
+    "/face.js",
+    "/staff-face.js",
+    "/kiosk.js",
+    "/vendor/face-api.js",
+    ...[
+      "face_landmark_68_model",
+      "face_recognition_model",
+      "tiny_face_detector_model",
+    ].flatMap((name) => [
+      "/models/" + name + ".bin",
+      "/models/" + name + "-weights_manifest.json",
+    ]),
   ]) {
     app.get(path, async (_, reply) => {
       const file = path === "/" ? "/index.html" : path;
@@ -19,7 +31,11 @@ export function frontend(app: FastifyInstance, root: string) {
         .type(
           file.endsWith(".js")
             ? "text/javascript; charset=utf-8"
-            : "text/html; charset=utf-8",
+            : file.endsWith(".json")
+              ? "application/json"
+              : file.endsWith(".bin")
+                ? "application/octet-stream"
+                : "text/html; charset=utf-8",
         )
         .send(await readFile(root + file));
     });

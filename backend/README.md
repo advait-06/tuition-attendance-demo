@@ -1,4 +1,4 @@
-# Local foundation · phases 1 through 5
+# Local foundation · phases 1 through 6
 
 The root frontend uses this API. This branch adds an isolated
 PostgreSQL 17 environment and a protected TypeScript API. See [API guide](API.md) for sign-in, roles and routes.
@@ -11,7 +11,7 @@ A local, ignored backend/.env has already been generated in the working copy.
 For a fresh checkout, generate it once before starting Compose.
 
 ```sh
-node --input-type=module -e "import {randomBytes} from 'node:crypto'; import fs from 'node:fs';fs.writeFileSync('backend/.env',fs.readFileSync('backend/.env.example','utf8').replace(/replace_\\w+/g,()=>randomBytes(24).toString('hex')),{mode:0o600,flag:'wx'})"
+node --input-type=module -e "import {randomBytes} from 'node:crypto'; import fs from 'node:fs';fs.writeFileSync('backend/.env',fs.readFileSync('backend/.env.example','utf8').replace(/replace_\\w+/g,()=>randomBytes(24).toString('hex')).replace('FACE_KEY=','FACE_KEY='+randomBytes(32).toString('hex')),{mode:0o600,flag:'wx'})"
 ```
 
 Keep those passwords for the lifetime of the volume. Changing an environment
@@ -33,8 +33,7 @@ curl --retry 5 --retry-all-errors -fsS http://127.0.0.1:3100/health
 Expect HTTP 200 and status ok. A failed database check returns 503.
 For host development, use npm start from backend instead of the API container.
 The browser test uses an ephemeral Chrome profile with synthetic records and
-two browser contexts connected to the real local database. It checks kiosk rendering only. It does not exercise
-real cameras, consent or matching. To run database tests alone after migration,
+three browser contexts connected to the real local database. It tests kiosk pairing, enrollment and withdrawal with synthetic descriptors. It never opens a physical camera. To run database tests alone after migration,
 use `node --env-file=.env --test dist/test/database.js` from backend.
 
 Stop from the repository root with
@@ -43,7 +42,7 @@ Stop from the repository root with
 ## Database boundaries
 
 * Local migration and test setup use postgres on tuition_local. Never use that
-  role for API queries. Compose injects only the runtime password into the API.
+  role for API queries. Compose injects the runtime password and the local face key into the API.
   The migration runner records checksums under a transaction advisory lock.
   Append numbered SQL files. Never change a migration already applied.
 * The runtime cannot read the three directory tables. A fixed-search-path
@@ -55,8 +54,8 @@ Stop from the repository root with
   match an active membership. Never expose SQL or database credentials to a
   browser. Session variables can be set by the trusted database client.
   Keep all statements within the supplied transaction client.
-* Role checks run in the API. Kiosk credentials do not grant student access.
-  Biometric matching and legacy data imports remain separate future phases.
+* Role checks run in the API. Kiosk credentials cannot list students through the API.
+  See [face attendance](FACES.md) for device permissions and key handling. Legacy imports remain a future phase.
   Legacy records may have non-UUID IDs, missing timestamps and method admin.
   Preserve the source identities when mapping them into this schema.
 * Production will require separate provisioning and runtime roles, private

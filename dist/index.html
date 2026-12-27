@@ -13,11 +13,19 @@
 <main class="main"><div class="top"><div class="crumb">Workspace &nbsp;/&nbsp; <b>Overview</b></div><div class="top-right"><div class="date-pill" id="datePill"></div><a class="top-link" href="./admin.html">Admin records</a><a class="top-link" href="./kiosk.html">Attendance kiosk</a><button class="iconbtn" onclick="openAdmin()" title="Administrator settings">⚙</button></div></div>
 <section class="heading"><div><div class="eyebrow">MONDAY, 18 AUGUST 2025</div><h1><span id="greetingText">Good morning</span>, <span id="greetingName">there</span> <span style="font-size:22px">☀</span></h1><div class="subtitle">Here’s what’s happening at your class today.</div></div><button class="primary" onclick="openStudents()">＋ &nbsp;Add student</button></section>
 <section class="stats"><div class="stat"><div class="stat-head">Students enrolled <span class="stat-icon">♙</span></div><div class="stat-value" id="totalStat">24</div><div class="stat-foot"><span class="good">↑ 2</span> added this month</div></div><div class="stat"><div class="stat-head">Present today <span class="stat-icon">✓</span></div><div class="stat-value" id="presentStat">18</div><div class="stat-foot"><span class="good" id="presentPercent">75%</span> of all students</div></div><div class="stat"><div class="stat-head">Late arrivals <span class="stat-icon" style="color:#c18b45">◷</span></div><div class="stat-value" id="lateStat">2</div><div class="stat-foot">Arrived after 4:15 PM</div></div><div class="stat"><div class="stat-head">Not checked in <span class="stat-icon" style="color:#78899a">–</span></div><div class="stat-value" id="absentStat">4</div><div class="stat-foot">Expected in today’s class</div></div></section>
-<section class="midgrid"><div class="panel"><div class="checkin-head"><div><div class="panel-title">Student attendance</div><div class="panel-sub">Select a student to record attendance</div></div><span class="live"><i class="dot"></i> MANUAL</span></div><div class="camera"><video id="video" autoplay muted playsinline></video><div class="cam-empty" id="camEmpty"><div class="cam-symbol">▣</div><strong>Manual attendance</strong><small>Face matching is unavailable in this preview</small></div><div class="cam-hint" id="camHint">Camera off</div><div class="cam-guide" id="camGuide"></div><canvas id="capture"></canvas></div><div class="cam-actions"><button class="secondary camera-btn" id="cameraBtn" disabled>◉ &nbsp;Start camera</button><button class="secondary" id="snapshotBtn"  disabled>Identify now</button></div><div class="formrow"><select id="studentSelect" aria-label="Select student" onchange="updateAttendanceAction()"></select><button class="primary record-btn" id="recordButton" onclick="recordAttendance()">Check in</button></div><div class="message" id="cameraMessage">Confirm the selected name, then check in. Check out later using this same button.</div></div>
+<section class="midgrid"><div class="panel"><div class="checkin-head"><div><div class="panel-title">Student attendance</div><div class="panel-sub">Select a student to record attendance</div></div><span class="live"><i class="dot"></i> MANUAL</span></div><div class="camera"><video id="video" autoplay muted playsinline></video><div class="cam-empty" id="camEmpty"><div class="cam-symbol">▣</div><strong>Manual attendance</strong><small><span id="faceHint">Checking institute settings…</span></small></div><div class="cam-hint" id="camHint">Camera off</div><div class="cam-guide" id="camGuide"></div><canvas id="capture"></canvas></div><div class="cam-actions"><button class="secondary camera-btn" id="cameraBtn" disabled>◉ &nbsp;Start camera</button><button class="secondary" id="snapshotBtn"  disabled>Identify now</button></div><div class="formrow"><select id="studentSelect" aria-label="Select student" onchange="updateAttendanceAction()"></select><button class="primary record-btn" id="recordButton" onclick="recordAttendance()">Check in</button></div><div class="message" id="cameraMessage">Confirm the selected name, then check in. Check out later using this same button.</div></div>
 <div class="panel"><div class="checkin-head"><div><div class="panel-title">Today’s attendance</div><div class="panel-sub" id="todaySub">Students checked in for today</div></div><span class="link" onclick="document.querySelector('#attendanceTable').scrollIntoView({behavior:'smooth'})">View all →</span></div><div class="attendance-list" id="todayList"></div></div></section>
 <section class="panel tablepanel" id="attendanceTable"><div class="tablehead"><div><div class="panel-title">Attendance records</div><div class="panel-sub">Check-in and check-out times for each class day</div></div><div class="filters"><input class="search" id="search" placeholder="⌕  Search student..." oninput="renderTable()"><select class="filter" id="statusFilter" onchange="renderTable()"><option value="all">All status</option><option>Present</option><option>Late</option></select><button class="filter" onclick="exportCSV()">↓ &nbsp;Export</button></div></div><div class="tablewrap"><table><thead><tr><th>DATE</th><th>STUDENT</th><th>CLASS</th><th>CHECK-IN</th><th>CHECK-OUT</th><th>STATUS</th><th>RECORDED BY</th></tr></thead><tbody id="tableBody"></tbody></table></div></section>
 </main></div><div class="toast" id="toast"></div>
-<div class="modal-bg" id="studentModal"><div class="modal"><h2 id="studentFormTitle">Add a student</h2><label class="field">Student name<input id="newName" maxlength="100" placeholder="e.g. Maya Patel"></label><label class="field">Class / batch<input id="newClass" maxlength="100" placeholder="e.g. Grade 10 · Science"></label><label class="field">Student ID / roll number<input id="newRoll" maxlength="40" placeholder="Optional"></label><label class="field">Parent / guardian name<input id="guardianName" maxlength="100" placeholder="Optional"></label><label class="field">Parent / guardian phone<input id="guardianPhone" maxlength="30" type="tel" placeholder="Optional"></label><div class="modal-actions"><button class="secondary" onclick="resetStudentForm()">Clear form</button><button class="primary" id="saveStudentButton" onclick="saveStudent()">Add student</button></div><div class="roster-title">Student records <span id="rosterCount" style="color:var(--muted);font-weight:500"></span></div><div id="rosterList" class="roster-list"></div><div class="modal-actions"><button class="secondary" onclick="closeStudents()">Done</button></div></div></div>
+<div class="modal-bg" id="studentModal"><div class="modal"><h2 id="studentFormTitle">Add a student</h2><label class="field">Student name<input id="newName" maxlength="100" placeholder="e.g. Maya Patel"></label><label class="field">Class / batch<input id="newClass" maxlength="100" placeholder="e.g. Grade 10 · Science"></label><label class="field">Student ID / roll number<input id="newRoll" maxlength="40" placeholder="Optional"></label><label class="field">Parent / guardian name<input id="guardianName" maxlength="100" placeholder="Optional"></label><label class="field">Parent / guardian phone<input id="guardianPhone" maxlength="30" type="tel" placeholder="Optional"></label><div class="modal-actions"><button class="secondary" onclick="resetStudentForm()">Clear form</button><button class="primary" id="saveStudentButton" onclick="saveStudent()">Add student</button></div><p class="notice">To enroll a face, save the student and select Edit below. Archiving removes their face template.</p>
+<fieldset hidden id="facePanel" style="border:1px solid #dae6e0;border-radius:12px;padding:12px"><legend>Face attendance</legend>
+<div id="enrollment"><label class="field">Photo of one student<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label class="field">Consent record reference<input id="reference" maxlength="100" placeholder="Reference number only"></label>
+<label class="consent"><input type="checkbox" id="consent"> I verified permission to use face attendance from the student or authorized guardian.</label>
+<p class="notice">Only the face descriptor is sent for encrypted storage. Manual attendance remains available.</p>
+<button class="secondary" id="enroll">Enroll or replace face</button></div>
+<button class="secondary" id="withdraw">Withdraw consent</button><p aria-live="polite" id="faceMessage"></p></fieldset>
+<div class="roster-title">Student records <span id="rosterCount" style="color:var(--muted);font-weight:500"></span></div><div id="rosterList" class="roster-list"></div><div class="modal-actions"><button class="secondary" onclick="closeStudents()">Done</button></div></div></div>
 <div class="modal-bg" id="adminModal"><div class="modal"><h2>Administrator details</h2><label class="field">Name<input id="adminNameInput" maxlength="100"></label><label class="field">Email<input id="adminEmailInput" type="email" maxlength="254"></label><div class="notice">These details appear on the dashboard. Each event records the signed-in staff member.</div><label class="field">Checkout rule<select id="checkoutRule"><option value="optional">Checkout is optional</option><option value="required">Checkout is required</option></select></label><div class="notice">When checkout is required, an unchecked-out student is shown as Awaiting checkout until the tutor records their departure.</div><div class="notice">Saved to your institute. Legacy browser records remain unchanged.</div><div class="modal-actions"><button class="secondary" onclick="closeAdmin()">Cancel</button><button class="primary" onclick="saveAdmin()">Save details</button></div></div></div>
 <script src="./shared.js"></script>
 <script>
@@ -32,7 +40,7 @@ const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<'
 
 function loadState(state){
  ({students,records,admin,settings}=state);
- todayKey=settings.today;
+ todayKey=settings.today;faceState();
  render()
 }
 function render() {
@@ -54,10 +62,10 @@ function render() {
   const select = $('studentSelect');
   const selected = select.value;
   select.innerHTML = activeStudents.length ? activeStudents.map(student => `<option value="${esc(student.id)}">${esc(student.name)} · ${esc(student.cls)}</option>`).join('') : '<option value="">Add a student to get started</option>';
-  if (selected && activeStudents.some(student => student.id === selected)) select.value = selected;
+  if (selected && activeStudents.some(student => student.id === selected)) select.value = selected;else if(select.dataset.loaded)select.value="";if(activeStudents.length)select.dataset.loaded="yes";
   updateAttendanceAction();
   $('rosterCount').textContent = students.length ? `· ${activeStudents.length} active / ${students.length} total` : '';
-  $('rosterList').innerHTML = students.length ? students.map(student => `<div class="roster-item"><span class="face-photo-row">${student.faceImage ? `<img class="face-thumb" src="${student.faceImage}" alt="Enrolled photo">` : ''}<span><b>${esc(student.name)}</b><small>${esc(student.cls)}${student.rollNumber ? ` · ID ${esc(student.rollNumber)}` : ''}${student.guardianName ? ` · Guardian: ${esc(student.guardianName)}` : ''}${student.guardianPhone ? ` · ${esc(student.guardianPhone)}` : ''}${student.faceDescriptor ? ' · Face enrolled' : ' · Manual check-in'}</small></span></span><span class="roster-actions"><button class="mini-action" onclick="editStudent('${esc(student.id)}')">Edit</button><button class="mini-action" onclick="toggleStudent('${esc(student.id)}',${student.active === false})">${student.active === false ? 'Restore' : 'Archive'}</button></span></div>`).join('') : '<div class="emptyrow">No student records yet.</div>';
+  $('rosterList').innerHTML = students.length ? students.map(student => `<div class="roster-item"><span class="face-photo-row"><span><b>${esc(student.name)}</b><small>${esc(student.cls)}${student.rollNumber ? ` · ID ${esc(student.rollNumber)}` : ''}${student.guardianName ? ` · Guardian: ${esc(student.guardianName)}` : ''}${student.guardianPhone ? ` · ${esc(student.guardianPhone)}` : ''}${student.faceEnrolled ? ' · Face enrolled' : ' · Manual check-in'}</small></span></span><span class="roster-actions"><button class="mini-action" onclick="editStudent('${esc(student.id)}')">Edit</button><button class="mini-action" onclick="toggleStudent('${esc(student.id)}',${student.active === false})">${student.active === false ? 'Restore' : 'Archive'}</button></span></div>`).join('') : '<div class="emptyrow">No student records yet.</div>';
   const latest = today.slice().reverse().slice(0,5);
   $('todayList').innerHTML = latest.length ? latest.map(record => {
     const student = students.find(item => item.id === record.studentId)||record;
@@ -92,9 +100,9 @@ async function recordAttendance(){
  catch(e){toast(e.message)}
 }
 function openStudents() { resetStudentForm(); $('studentModal').classList.add('open'); $('newName').focus(); }
-function closeStudents() { $('studentModal').classList.remove('open'); }
+function closeStudents() { resetEnrollment(); $('studentModal').classList.remove('open'); }
 function resetStudentForm() {
-  editingStudentId = null;
+  editingStudentId = null;resetEnrollment();
   $('studentFormTitle').textContent = 'Add a student';
   $('saveStudentButton').textContent = 'Add student';
   $('newName').value = ''; $('newClass').value = ''; $('newRoll').value = ''; $('guardianName').value = ''; $('guardianPhone').value = '';
@@ -105,7 +113,7 @@ function editStudent(id) {
   $('studentFormTitle').textContent = 'Edit student record';
   $('saveStudentButton').textContent = 'Save changes';
   $('newName').value = student.name; $('newClass').value = student.cls; $('newRoll').value = student.rollNumber || ''; $('guardianName').value = student.guardianName || ''; $('guardianPhone').value = student.guardianPhone || '';
- editingVersion=student.version;
+ editingVersion=student.version;resetEnrollment();
   $('newName').focus();
 }
 async function toggleStudent(id, restore) {
@@ -143,5 +151,7 @@ function exportCSV() {
   const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); link.download = 'classroom-attendance.csv'; link.click(); URL.revokeObjectURL(link.href); toast('Attendance CSV exported');
 }
 function toast(message) { const element=$('toast'); element.textContent=message; element.classList.add('show'); setTimeout(()=>element.classList.remove('show'),2600); }
-AttendanceStore.start(loadState);
+</script>
+<script src="/vendor/face-api.js"></script><script src="/face.js"></script><script src="/staff-face.js"></script>
+<script>AttendanceStore.start(loadState);
 </script></body></html>

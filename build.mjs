@@ -4,6 +4,6 @@ const output = new URL('./dist/', import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 
-for (const path of ['index.html', 'admin.html', 'kiosk.html', 'shared.js', 'models', 'vendor']) {
+for (const path of ['index.html', 'admin.html', 'kiosk.html', 'shared.js','face.js','kiosk.js','staff-face.js', 'models', 'vendor']) {
   await cp(new URL(`./${path}`, import.meta.url), new URL(`./dist/${path}`, import.meta.url), { recursive: true });
 }

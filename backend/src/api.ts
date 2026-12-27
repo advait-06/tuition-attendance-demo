@@ -1,3 +1,4 @@
+import { faces } from "./faces.js";
 import Fastify, { type FastifyRequest } from "fastify";
 import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -18,6 +19,7 @@ const student = z.strictObject({
 });
 const settings = z
   .strictObject({
+    faceMatchingEnabled: z.boolean(),
     timezone: text,
     lateAfter: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     absenceThreshold: z.int().min(1).max(366),
@@ -34,7 +36,7 @@ const settings = z
 const columns =
   'id,name,class_name AS cls,roll_number AS "rollNumber",active,created_at AS "createdAt",version';
 const contact =
-  ',guardian_name AS "guardianName",guardian_phone AS "guardianPhone"';
+  ',guardian_name AS "guardianName",guardian_phone AS "guardianPhone",tuition.enrolled(id) AS "faceEnrolled"';
 const bodyCode = z.string().length(43);
 const directory =
   'SELECT institute_id AS "instituteId",name,user_id AS "userId",display_name AS "displayName",role FROM tuition.directory($1)';
@@ -142,9 +144,10 @@ export function api(db: Pool, identity: Identity) {
   });
   app.get(base + "/kiosks/me", async (req) => {
     const device = (
-      await db.query("SELECT * FROM tuition.device_info($1)", [
-        hash(bearer(req)),
-      ])
+      await db.query(
+        "SELECT *, tuition.camera_ready($1) AS ready FROM tuition.device_info($1)",
+        [hash(bearer(req))],
+      )
     ).rows[0];
     need(device, 401, "Device unavailable");
     return device;
@@ -375,6 +378,10 @@ export function api(db: Pool, identity: Identity) {
     "/settings",
     async ({ c, req, tenant, audit }) => {
       const s = settings.parse(req.body);
+      if (s.faceMatchingEnabled !== undefined)
+        await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,1))", [
+          tenant,
+        ]);
       if (s.timezone)
         need(
           (
@@ -390,7 +397,7 @@ export function api(db: Pool, identity: Identity) {
         [tenant],
       );
       await c.query(
-        "UPDATE tuition.institute_settings SET timezone=coalesce($1,timezone),late_after=coalesce($2,late_after),absence_threshold=coalesce($3,absence_threshold),checkout_required=coalesce($4,checkout_required),class_days=coalesce($5,class_days),contact_name=coalesce($6,contact_name),contact_email=coalesce($7,contact_email)",
+        "UPDATE tuition.institute_settings SET timezone=coalesce($1,timezone),late_after=coalesce($2,late_after),absence_threshold=coalesce($3,absence_threshold),checkout_required=coalesce($4,checkout_required),class_days=coalesce($5,class_days),contact_name=coalesce($6,contact_name),contact_email=coalesce($7,contact_email),face_matching_enabled=coalesce($8,face_matching_enabled)",
         [
           s.timezone,
           s.lateAfter,
@@ -399,6 +406,7 @@ export function api(db: Pool, identity: Identity) {
           s.classDays,
           s.contactName,
           s.contactEmail,
+          s.faceMatchingEnabled,
         ],
       );
       await audit("settings.update");
@@ -406,6 +414,7 @@ export function api(db: Pool, identity: Identity) {
     },
     true,
   );
+  faces(app, db, route);
   attendance(route);
   return app;
 }
