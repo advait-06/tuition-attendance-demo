@@ -1,0 +1,20 @@
+{
+  "name": "tuition-foundation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "migrate": "node --env-file=.env dist/src/migrate.js",
+    "start": "node --env-file=.env dist/src/server.js",
+    "test": "npm run build && npm run migrate && node --env-file=.env --test dist/test/*.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,28 @@
+name: tuition-foundation
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tuition_local
+      POSTGRES_PASSWORD: ${LOCAL_ADMIN_PASSWORD:?Set local admin password}
+    ports:
+      - "127.0.0.1:${LOCAL_DB_PORT:-55432}:5432"
+    volumes:
+      - tuition-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tuition_local"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LOCAL_APP_PASSWORD: ${LOCAL_APP_PASSWORD:?Set local runtime password}
+      LOCAL_DB_PORT: 5432
+    ports:
+      - "127.0.0.1:${PORT:-3100}:3100"
+volumes:
+  tuition-data:
