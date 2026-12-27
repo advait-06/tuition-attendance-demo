@@ -7,7 +7,7 @@
   function openDb() { return new Promise((resolve,reject) => { const req=indexedDB.open(dbName,1); req.onupgradeneeded=()=>req.result.createObjectStore('items'); req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error); }); }
   async function dbGet(key) { const db=await openDb(); return new Promise((resolve,reject)=>{const tx=db.transaction('items','readonly'),req=tx.objectStore('items').get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);}); }
   async function dbPut(key,value) { const db=await openDb(); return new Promise((resolve,reject)=>{const tx=db.transaction('items','readwrite');tx.objectStore('items').put(value,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);}); }
-  const empty = () => ({students:[],records:[],plannedAbsences:[],admin:{name:'Demo Administrator',email:'demo@example.test'},settings:{checkoutRequired:false,absenceThreshold:3}});
+  const empty = () => ({students:[],records:[],plannedAbsences:[],admin:{name:'Demo Administrator',email:'demo@example.test'},settings:{checkoutRequired:false,absenceThreshold:3,classDays:[1,2,3,4,5,6]}});
   function normalizeRecord(row) {
     if (Array.isArray(row.events)) return {...row,events:row.events};
     const events=[];
