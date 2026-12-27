@@ -1,8 +1,8 @@
-# Local foundation · phases 1 and 2
+# Local foundation · phases 1 through 4
 
 The existing frontend still uses browser storage. This branch adds an isolated
-PostgreSQL 17 environment and a TypeScript readiness endpoint. There are no
-public data routes or cloud dependencies. Do not put real student data here.
+PostgreSQL 17 environment and a protected TypeScript API. See [API guide](API.md) for sign-in, roles and routes.
+Local tests require no AWS account. Do not put real student data here.
 
 ## Start locally
 
@@ -27,7 +27,7 @@ npm run migrate
 npm test
 cd ..
 docker compose --env-file backend/.env up -d --build api
-curl http://127.0.0.1:3100/health
+curl --retry 5 --retry-all-errors -fsS http://127.0.0.1:3100/health
 ```
 
 Expect HTTP 200 and status ok. A failed database check returns 503.
@@ -55,11 +55,10 @@ Stop from the repository root with
   match an active membership. Never expose SQL or database credentials to a
   browser. Session variables can be set by the trusted database client.
   Keep all statements within the supplied transaction client.
-* This is tenant isolation, not complete role authorization. Before exposing
-  data routes, enforce role permissions, field visibility, input validation,
-  event sequencing, timestamp rules and audited correction workflows.
-  Legacy records may have non-UUID IDs, incomplete timestamps or method admin.
-  The future importer must map source IDs and normalize those records explicitly.
+* Role checks run in the API. Kiosk credentials do not grant student access.
+  Biometric matching and legacy data imports remain separate future phases.
+  Legacy records may have non-UUID IDs, missing timestamps and method admin.
+  Preserve the source identities when mapping them into this schema.
 * Production will require separate provisioning and runtime roles, private
   networking, TLS, managed credentials, recovery tests and Cognito integration.
   The local bootstrap uses a PostgreSQL superuser and is not an RDS deploy script.

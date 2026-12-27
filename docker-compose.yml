@@ -22,6 +22,9 @@ services:
     environment:
       LOCAL_APP_PASSWORD: ${LOCAL_APP_PASSWORD:?Set local runtime password}
       LOCAL_DB_PORT: 5432
+      COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:-}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
+      COGNITO_DOMAIN: ${COGNITO_DOMAIN:-}
     ports:
       - "127.0.0.1:${PORT:-3100}:3100"
 volumes:
