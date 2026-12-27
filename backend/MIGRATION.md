@@ -2,7 +2,7 @@
 
 ## Local status
 
-Phase 7 is a local preview for synthetic data. No live records were moved.
+Phase 8 adds a cloud configuration. Use synthetic data until a staging environment has been verified. No live records were moved.
 Use the setup in README.md. A configured Cognito account and active administrator
 membership are required for interactive use. The automated tests create their own
 temporary identities. Run npm test from backend after building the root frontend.
@@ -81,6 +81,4 @@ The local API accepts up to 16 MiB of sanitized JSON per migration request,
 The client holds the source and preview in memory. Large files may exceed
 device capacity. Requests above the limit are not partially imported. For larger
 institutes implement staged uploads and a background worker before cutover.
-Validate production gateway limits separately. The preview signing key is
-process-local. A multi-instance deployment needs a shared managed signing key
-or persisted short-lived preview state. Disable payload logging at every layer.
+The Amplify build uses a 2 MiB cap. The local preview key is process-local. AWS Lambda shares a managed preview key across instances. Disable payload logging at every layer.

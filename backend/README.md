@@ -1,4 +1,4 @@
-# Local foundation · phases 1 through 7
+# Local foundation · phases 1 through 8
 
 The root frontend uses this API. This branch adds an isolated
 PostgreSQL 17 environment and a protected TypeScript API. See [API guide](API.md) for sign-in, roles and routes.
@@ -60,4 +60,4 @@ Stop from the repository root with
   Preserve the source identities when mapping them into this schema.
 * Production will require separate provisioning and runtime roles, private
   networking, TLS, managed credentials, recovery tests and Cognito integration.
-  The local bootstrap uses a PostgreSQL superuser and is not an RDS deploy script.
+  The [cloud operator](../infrastructure/README.md) uses a separate non-superuser owner. The local Docker bootstrap still uses postgres.

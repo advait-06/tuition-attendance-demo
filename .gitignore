@@ -3,3 +3,5 @@ backend/dist/
 .env
 .env.*
 !.env.example
+infrastructure/cdk.out*/
+infrastructure/.assets/

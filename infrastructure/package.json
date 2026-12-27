@@ -1,0 +1,21 @@
+{
+  "name": "tuition-infrastructure",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "aws-cdk": "^2.1152.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "scripts": {
+    "package": "node package.mjs",
+    "check": "tsc && npm run package && node --import tsx verify.ts",
+    "synth": "npm run package && cdk synth --strict --no-lookups --quiet"
+  }
+}

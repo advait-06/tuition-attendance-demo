@@ -71,7 +71,7 @@ window.AttendanceStore = (() => {
     if (data) headers["Content-Type"] = "application/json";
     let r;
     try {
-      r = await fetch("/api/v1" + path, {
+      r = await fetch((globalThis.CLASSROOM_API || "") + "/api/v1" + path, {
         method,
         headers,
         body: data ? JSON.stringify(data) : undefined,

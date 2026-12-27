@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { need, type Route, type Context } from "./api.js";
 import { normalize, parseInput } from "./legacy.js";
-const secret = randomBytes(32);
+const localSecret = randomBytes(32);
 const digest = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const clean = (v: string) =>
@@ -316,7 +316,10 @@ async function run(ctx: Context, commit: boolean) {
     settingsApplied: applySettings,
   };
   const blocked = conflicts.length > 0 || choices.length > 0;
-  const confirmation = createHmac("sha256", secret)
+  const confirmation = createHmac(
+    "sha256",
+    process.env.PREVIEW_KEY || localSecret,
+  )
     .update(
       JSON.stringify([
         actor,

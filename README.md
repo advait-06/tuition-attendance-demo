@@ -1,6 +1,6 @@
-# Classroom attendance · Phase 7 local preview
+# Classroom attendance · Phase 8 deployment preparation
 
-The main attendance page and administrator dashboard use a same-origin API.
+The local pages use a same-origin API. The [AWS deployment guide](infrastructure/README.md) and [cost model](infrastructure/COSTS.md) cover the separate Amplify and API Gateway origins. No AWS resources have been created.
 See the [local setup](backend/README.md) and [authentication and API guide](backend/API.md).
 Build from this directory with `npm run build` before starting the backend.
 Docker serves the allowlisted pages from a read-only mount of dist. If you
@@ -26,7 +26,7 @@ separate temporary server with synthetic users and the local PostgreSQL database
   a local pilot with synthetic tests. Keep manual attendance available.
   The original standalone files in tuition-attendance-demo-amplify-ready and
   historical ZIP files are unchanged. They are not part of this cloud build.
-* Do not publish this preview to the live Amplify branch. Hosting must route
-  /login, /auth.js and /api/v1/* to the same trusted backend origin. Verify live
+* Do not publish this preview to the live Amplify branch. The cloud build serves
+  /login/ statically and calls API Gateway over HTTPS. Verify live
   Cognito redirects, token expiry, tenant onboarding, kiosk operation and migration
   before replacing the existing site. The legacy GitHub Pages ZIP workflow is separate.

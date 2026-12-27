@@ -31,16 +31,19 @@
     stop();
   }
   async function send(path, body) {
-    const r = await fetch("/api/v1/kiosks/" + path, {
-      method: body ? "POST" : "GET",
-      cache: "no-store",
-      headers: {
-        ...(body ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: "Bearer " + token } : {}),
+    const r = await fetch(
+      (globalThis.CLASSROOM_API || "") + "/api/v1/kiosks/" + path,
+      {
+        method: body ? "POST" : "GET",
+        cache: "no-store",
+        headers: {
+          ...(body ? { "Content-Type": "application/json" } : {}),
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(10000),
       },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(10000),
-    });
+    );
     if (r.status === 401) {
       forget();
       throw Error("Pairing expired or revoked.");

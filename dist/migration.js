@@ -315,8 +315,13 @@
     invalidate();
     await verify();
     const body = payload();
-    if (new Blob([JSON.stringify(body)]).size > 16 * 1024 * 1024)
-      throw Error("Sanitized backup exceeds the 16 MiB limit. No data sent.");
+    if (
+      new Blob([JSON.stringify(body)]).size >
+      (globalThis.CLASSROOM_API ? 2 : 16) * 1024 * 1024
+    )
+      throw Error(
+        "Sanitized backup exceeds this environment’s upload limit. No data sent.",
+      );
     notice("Checking records…");
     show(await AttendanceStore.previewMigration(body));
   });

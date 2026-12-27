@@ -161,7 +161,12 @@ export function api(db: Pool, identity: Identity) {
   ) {
     app.route({
       method,
-      ...(url.startsWith("/migrations") ? { bodyLimit: 16 * 1024 * 1024 } : {}),
+      ...(url.startsWith("/migrations")
+        ? {
+            bodyLimit:
+              (process.env.AWS_LAMBDA_FUNCTION_NAME ? 2 : 16) * 1024 * 1024,
+          }
+        : {}),
       url: base + url,
       handler: async (req) => {
         const sub = await subject(req);

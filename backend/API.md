@@ -1,6 +1,6 @@
-# Local API guide
+# API guide
 
-The local API serves the built frontend on the same origin. Start it with the
+For the separate cloud origin and callback path see the [deployment guide](../infrastructure/README.md). The local API serves the built frontend on the same origin. Start it with the
 [local instructions](README.md). The test suite injects synthetic identities
 only inside the test process. The server has no test login or password bypass.
 
@@ -73,7 +73,6 @@ with backoff. Do not automatically replay non-idempotent creates.
 
 Invitation delivery is manual. Protect codes like passwords and keep request
 bodies out of logs. No email is sent. Cloud exports,
-API Gateway throttling, production secret management and
-live provider testing are outside this local milestone. Before
+live provider testing and production secret rotation still require a staging environment. CDK defines API Gateway throttling and Secrets Manager resources. Before
 deployment verify Cognito callback URLs, revocation and session expiry against
 the real pool and replace local owner bootstrap with least-privilege provisioning.
