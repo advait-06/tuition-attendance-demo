@@ -1,6 +1,6 @@
 # Local API guide
 
-The API runs separately from the existing static app. Start it with the
+The local API serves the built frontend on the same origin. Start it with the
 [local instructions](README.md). The test suite injects synthetic identities
 only inside the test process. The server has no test login or password bypass.
 
@@ -15,8 +15,12 @@ variables shown in .env.example. Use a pool ID, public app client ID and the
 HTTPS managed login origin without a trailing slash. Enable authorization code
 flow with openid and email scopes. Register http://localhost:3100/login as
 callback and logout URL for local testing. Restart Compose with backend/.env.
-The standalone /login page tests login, institute lookup and hosted logout.
-It holds no persistent tokens. It does not sign the old static pages in.
+The /login page uses authorization code with PKCE and redirects to the
+requested attendance page. The access token is held in sessionStorage for
+navigation within this tab. No refresh token is stored. An expired session
+requires sign-in again. Sign out clears local access across open tabs.
+Application scripts can access sessionStorage. Review XSS defenses, CSP and
+session storage before production. Use localhost consistently for callbacks.
 
 To create the first **local** institute for an already verified new Cognito sub,
 run from backend after build and migration. The bootstrap command requires the
@@ -63,6 +67,6 @@ with backoff. Do not automatically replay non-idempotent creates.
 Invitation delivery is manual. Protect codes like passwords and keep request
 bodies out of logs. No email is sent. Kiosk attendance, biometrics, cloud exports,
 legacy migration, API Gateway throttling, production secret management and
-integration with the existing UI are outside this local milestone. Before
+live provider testing are outside this local milestone. Before
 deployment verify Cognito callback URLs, revocation and session expiry against
 the real pool and replace local owner bootstrap with least-privilege provisioning.

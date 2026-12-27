@@ -29,7 +29,10 @@ async function today(ctx: Context) {
   ).rows[0].day;
 }
 export function attendance(route: Route) {
-  route("GET", "/settings", config);
+  route("GET", "/settings", async (ctx) => ({
+    ...(await config(ctx)),
+    today: await today(ctx),
+  }));
   route("POST", "/attendance/events", async (ctx) => {
     const { c, req, tenant, actor, audit } = ctx;
     const { studentId, action, idempotencyKey } = z
@@ -110,7 +113,7 @@ export function attendance(route: Route) {
     );
     const event = (
       await c.query(
-        `INSERT INTO tuition.attendance_events(institute_id,record_id,sequence_no,event_type,occurred_at,method,actor_id,idempotency_key) VALUES($1,$2,$3,$4,$5,'manual',$6,$7) RETURNING ${eventFields}`,
+        `INSERT INTO tuition.attendance_events(institute_id,record_id,sequence_no,event_type,occurred_at,method,actor_id,idempotency_key,actor_label) VALUES($1,$2,$3,$4,$5,'manual',$6,$7,$8) RETURNING ${eventFields}`,
         [
           tenant,
           record.id,
@@ -119,6 +122,7 @@ export function attendance(route: Route) {
           clock.at,
           actor,
           idempotencyKey,
+          ctx.actorLabel,
         ],
       )
     ).rows[0];
@@ -169,6 +173,7 @@ export function attendance(route: Route) {
       const { req, c } = ctx;
       const q = z
         .strictObject({
+          history: z.literal("true").optional(),
           start: date.optional(),
           end: date.optional(),
           studentId: id.optional(),
@@ -187,10 +192,17 @@ export function attendance(route: Route) {
       const rows = (
         await c.query(
           `SELECT r.id,r.student_id AS "studentId",s.name,s.roll_number AS "rollNumber",r.attendance_date::text AS date,r.class_snapshot AS cls,r.status,r.first_check_in AS "firstCheckIn",r.last_check_out AS "lastCheckOut",
-(SELECT json_agg(json_build_object('type',event_type,'at',occurred_at,'method',method) ORDER BY sequence_no) FROM tuition.attendance_events WHERE record_id=r.id) events
+(SELECT json_agg(json_build_object('type',event_type,'at',occurred_at,'method',method,'by',coalesce(actor_label,legacy_actor)) ORDER BY sequence_no) FROM tuition.attendance_events WHERE record_id=r.id) events
 FROM tuition.attendance_records r JOIN tuition.students s ON s.id=r.student_id AND s.institute_id=r.institute_id
-WHERE attendance_date BETWEEN $1 AND $2 AND ($3::uuid IS NULL OR student_id=$3) ORDER BY attendance_date DESC,r.id LIMIT $4 OFFSET $5`,
-          [start, end, q.studentId, q.limit, q.offset],
+WHERE ($6 OR attendance_date BETWEEN $1 AND $2) AND ($3::uuid IS NULL OR student_id=$3) ORDER BY attendance_date DESC,r.id LIMIT $4 OFFSET $5`,
+          [
+            start,
+            end,
+            q.studentId,
+            q.limit,
+            q.offset,
+            path === "/attendance" && !!q.history,
+          ],
         )
       ).rows;
       return rows;

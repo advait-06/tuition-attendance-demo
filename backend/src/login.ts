@@ -7,8 +7,16 @@ export function login(app: FastifyInstance) {
     !client ||
     !/^https:\/\/[a-z0-9.-]+$/.test(domain) ||
     !/^[a-z0-9]+$/i.test(client)
-  )
+  ) {
+    app.get("/login", async (_, reply) =>
+      reply
+        .type("text/html")
+        .send(
+          "<!doctype html><title>Classroom</title><h1>Classroom</h1><p>Sign-in is not configured. Ask your administrator to configure Cognito. Browser records remain unchanged.</p>",
+        ),
+    );
     return;
+  }
   app.get("/login", async (_, reply) =>
     reply
       .header(
@@ -29,7 +37,7 @@ export function login(app: FastifyInstance) {
       .send(`(${browser.toString()})("${domain}","${client}")`),
   );
 }
-// Standalone local sign-in screen. Tokens live only in this page's memory.
+// Keep only the access token for the current tab, never a refresh token.
 async function browser(domain: string, client_id: string) {
   const redirect_uri = location.origin + "/login",
     status = document.getElementById("status")!;
@@ -74,6 +82,11 @@ async function browser(domain: string, client_id: string) {
     );
   };
   const params = new URLSearchParams(location.search);
+  sessionStorage.removeItem("classroom.access");
+  if (params.has("logout")) {
+    document.getElementById("out")!.click();
+    return;
+  }
   if (!location.search) return;
   history.replaceState({}, "", redirect_uri);
   try {
@@ -97,9 +110,17 @@ async function browser(domain: string, client_id: string) {
       headers: { Authorization: "Bearer " + access_token },
     });
     if (!result.ok) throw Error();
-    status.textContent =
-      (await result.json()).map((i: { name: string }) => i.name).join(", ") ||
-      "No active institutes";
+    const institutes = await result.json();
+    if (!institutes.length) {
+      status.textContent = "No active institutes";
+      return;
+    }
+    sessionStorage.setItem("classroom.access", access_token);
+    location.replace(
+      sessionStorage.getItem("classroom.return") === "/admin.html"
+        ? "/admin.html"
+        : "/index.html",
+    );
   } catch {
     status.textContent = "Sign-in failed. Please retry.";
   }

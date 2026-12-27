@@ -1,39 +1,340 @@
-(() => {
-  const dbName = 'classroom-attendance-persistent-v2';
-  const legacyKey = 'classroom-attendance-pages-demo-v1';
-  const localServer = ['localhost', '127.0.0.1'].includes(location.hostname);
-  const localDay = date => { const d = date || new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-  const displayTime = value => value ? new Date(value).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}) : '';
-  function openDb() { return new Promise((resolve,reject) => { const req=indexedDB.open(dbName,1); req.onupgradeneeded=()=>req.result.createObjectStore('items'); req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error); }); }
-  async function dbGet(key) { const db=await openDb(); return new Promise((resolve,reject)=>{const tx=db.transaction('items','readonly'),req=tx.objectStore('items').get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);}); }
-  async function dbPut(key,value) { const db=await openDb(); return new Promise((resolve,reject)=>{const tx=db.transaction('items','readwrite');tx.objectStore('items').put(value,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);}); }
-  const empty = () => ({students:[],records:[],plannedAbsences:[],admin:{name:'Demo Administrator',email:'demo@example.test'},settings:{checkoutRequired:false,absenceThreshold:3,classDays:[1,2,3,4,5,6]}});
-  function normalizeRecord(row) {
-    if (Array.isArray(row.events)) return {...row,events:row.events};
-    const events=[];
-    if (row.time) events.push({type:'checkIn',at:row.checkedInAt || '',time:row.time,method:'manual',by:row.by || 'Administrator'});
-    if (row.checkedOutTime) events.push({type:'checkOut',at:row.checkedOutAt || '',time:row.checkedOutTime,method:'manual',by:row.checkedOutBy || row.by || 'Administrator'});
-    return {...row,events};
+// Same-origin API. Never fall back to browser data after a failed request.
+window.AttendanceStore = (() => {
+  sessionStorage.setItem("classroom.return", location.pathname);
+  const token = sessionStorage.getItem("classroom.access");
+  let historyRows = [],
+    historyDay,
+    historyZone;
+  let member,
+    refreshPage,
+    revision = 0,
+    busy = false,
+    ready = false,
+    blocked = false;
+  const bar = document.createElement("div");
+  bar.style.cssText =
+    "display:flex;gap:12px;align-items:center;flex-wrap:wrap;font:13px system-ui;padding:10px 14px;background:#edf5f1;color:#194d41;border-radius:12px;margin:10px 0";
+  bar.innerHTML =
+    '<strong></strong><select aria-label="Institute" hidden></select><span role="status" style="flex:1">Loading institute…</span><button type="button">Refresh</button><a href="/login">Sign out</a>';
+  const status = bar.querySelector("span"),
+    selector = bar.querySelector("select"),
+    button = bar.querySelector("button");
+  const root = document.querySelector("main");
+  const surface = document.querySelector(".shell") || root;
+  surface.inert = true;
+  root.prepend(bar);
+  // Keep login and retry reachable before the first successful load.
+  function lock(value) {
+    surface.inert = false;
+    for (const node of [
+      ...root.children,
+      ...document.querySelectorAll("aside,.modal-bg"),
+    ])
+      if (node !== bar) node.inert = value;
   }
-  function normalize(state) { const base=empty();return {...base,...state,records:(state.records||[]).map(normalizeRecord),plannedAbsences:Array.isArray(state.plannedAbsences)?state.plannedAbsences:[],settings:{...base.settings,...state.settings}}; }
-  async function getState() {
-    if (localServer) { const response=await fetch('/api/state');if(!response.ok)throw new Error('Could not load attendance data.');return normalize(await response.json()); }
-    let state=await dbGet('state');
-    if (!state) { try { const old=JSON.parse(localStorage.getItem(legacyKey)||'null');if(old&&Array.isArray(old.students)&&Array.isArray(old.records))state=old; } catch {} }
-    state=normalize(state||empty());await dbPut('state',state);return state;
+  lock(true);
+  const session = new BroadcastChannel("classroom.logout");
+  function clear() {
+    sessionStorage.removeItem("classroom.access");
+    sessionStorage.removeItem("classroom.institute");
   }
-  async function saveState(state) { const clean=normalize(state);if(localServer){const response=await fetch('/api/state',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(clean)});if(!response.ok)throw new Error((await response.json()).error||'Could not save attendance data.');return clean;}await dbPut('state',clean);return clean; }
-  async function markEvent(studentId, action, method='manual') {
-    const date=localDay();
-    if(localServer){const response=await fetch('/api/attendance',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({studentId,date,action,method})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not record attendance.');return normalizeRecord(result);}
-    const state=await getState(),student=state.students.find(s=>s.id===studentId&&s.active!==false);if(!student)throw new Error('Student is not active.');
-    let row=state.records.find(r=>r.studentId===studentId&&r.date===date);if(!row){row={id:crypto.randomUUID(),studentId,date,cls:student.cls,by:state.admin.name,status:new Date().getHours()>16?'Late':'Present',events:[]};state.records.push(row);}
-    const last=row.events[row.events.length-1],expected=last?.type==='checkIn'?'checkOut':'checkIn';if(action!==expected)throw new Error(`Next event must be ${expected==='checkIn'?'check-in':'check-out'}.`);
-    const now=new Date(),event={type:action,at:now.toISOString(),time:displayTime(now.toISOString()),method,by:state.admin.name};row.events.push(event);row.time=row.events.find(e=>e.type==='checkIn')?.time||'';row.checkedOutTime=row.events.at(-1)?.type==='checkOut'?row.events.at(-1).time:'';await saveState(state);return row;
+  function signOut() {
+    clear();
+    session.postMessage("logout");
+    location.replace("/login?logout=1");
   }
-  async function saveSettings(patch) { const state=await getState();state.settings={...state.settings,...patch};if(localServer){const response=await fetch('/api/settings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(state.settings)});if(!response.ok)throw new Error('Could not save settings.');return (await response.json()).settings;}await saveState(state);return state.settings; }
-  async function addPlannedAbsence(item) { const state=await getState();const entry={id:crypto.randomUUID(),...item,createdAt:new Date().toISOString()};if(localServer){const response=await fetch('/api/planned-absences',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(item)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not save planned absence.');return result;}state.plannedAbsences.push(entry);await saveState(state);return entry; }
-  async function removePlannedAbsence(id) { const state=await getState();if(localServer){const response=await fetch(`/api/planned-absences/${encodeURIComponent(id)}`,{method:'DELETE'});if(!response.ok)throw new Error('Could not remove planned absence.');return;}state.plannedAbsences=state.plannedAbsences.filter(x=>x.id!==id);await saveState(state); }
-  const lastEvent=row=>row?.events?.at(-1)||null;
-  window.AttendanceStore={getState,saveState,markEvent,saveSettings,addPlannedAbsence,removePlannedAbsence,lastEvent,localDay,normalizeRecord};
+  bar.querySelector("a").onclick = (e) => {
+    e.preventDefault();
+    signOut();
+  };
+  session.onmessage = () => {
+    clear();
+    location.replace("/login");
+  };
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
+  });
+  function message(msg, bad = false) {
+    status.textContent = msg;
+    status.style.color = bad ? "#a52c23" : "";
+  }
+  function fail(e) {
+    message(e.message, true);
+  }
+  async function request(path, method = "GET", data) {
+    if (!token) {
+      location.replace("/login");
+      throw Error("Sign in required");
+    }
+    const headers = { Authorization: "Bearer " + token };
+    if (member) headers["X-Institute-Id"] = member.instituteId;
+    if (data) headers["Content-Type"] = "application/json";
+    let r;
+    try {
+      r = await fetch("/api/v1" + path, {
+        method,
+        headers,
+        body: data ? JSON.stringify(data) : undefined,
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      });
+    } catch {
+      throw Object.assign(
+        Error(
+          method === "GET"
+            ? "Connection lost. Refresh to reconnect."
+            : "Save unconfirmed. Refresh before retrying.",
+        ),
+        { retry: true },
+      );
+    }
+    if (r.status === 401) {
+      clear();
+      location.replace("/login");
+      throw Error("Session expired");
+    }
+    if (r.status === 403 && method === "GET") {
+      clear();
+      location.replace("/login");
+      throw Error("Access changed");
+    }
+    if (!r.ok) {
+      const error = (await r.json().catch(() => ({}))).error;
+      throw Object.assign(
+        Error(
+          r.status === 409
+            ? "Record changed. Review the latest data before retrying."
+            : error || "Unable to reach the attendance service.",
+        ),
+        { retry: r.status >= 500 },
+      );
+    }
+    return r.json();
+  }
+  async function pages(path) {
+    const rows = [];
+    for (;;) {
+      const part = await request(
+        path +
+          (path.includes("?") ? "&" : "?") +
+          "limit=500&offset=" +
+          rows.length,
+      );
+      rows.push(...part);
+      if (part.length < 500) return rows;
+    }
+  }
+  async function directory() {
+    const choices = await request("/me/institutes");
+    if (!choices.length)
+      throw Error("No active institute. Contact your administrator.");
+    const selected =
+      choices.find(
+        (m) => m.instituteId === sessionStorage.getItem("classroom.institute"),
+      ) || (choices.length === 1 ? choices[0] : null);
+    selector.replaceChildren(
+      new Option("Select institute", ""),
+      ...choices.map((m) => new Option(m.name, m.instituteId)),
+    );
+    selector.hidden = choices.length < 2;
+    selector.onchange = () => {
+      if (selector.value) {
+        sessionStorage.setItem("classroom.institute", selector.value);
+        location.reload();
+      }
+    };
+    if (!selected) throw Error("Choose an institute to continue.");
+    member = selected;
+    selector.value = member.instituteId;
+    bar.querySelector("strong").textContent = member.name + " · " + member.role;
+    if (member.role !== "admin") {
+      document
+        .querySelectorAll(
+          '[onclick="openAdmin()"],[onclick="openStudents()"],#studentModal,#adminModal',
+        )
+        .forEach((n) => (n.style.display = "none"));
+      document
+        .getElementById("saveSettings")
+        ?.closest("section")
+        ?.style.setProperty("display", "none");
+    }
+  }
+  function format(rows, settings) {
+    const fmt = new Intl.DateTimeFormat("en-IN", {
+      timeZone: settings.timezone,
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    const time = (t) => (t ? fmt.format(new Date(t)) : "");
+    return rows
+      .map((r) => {
+        const events = (r.events || []).map((e) => ({
+          ...e,
+          time: time(e.at),
+        }));
+        return {
+          ...r,
+          events,
+          time: time(r.firstCheckIn),
+          checkedOutTime: time(r.lastCheckOut),
+          by: events[0]?.by || "—",
+        };
+      })
+      .sort(
+        (a, b) =>
+          a.date.localeCompare(b.date) ||
+          String(a.firstCheckIn).localeCompare(String(b.firstCheckIn)),
+      );
+  }
+  async function report(start, end, settings) {
+    return format(
+      await pages("/reports?start=" + start + "&end=" + end),
+      settings,
+    );
+  }
+  async function refresh(poll = false) {
+    if (busy || !refreshPage) return;
+    const seq = ++revision;
+    try {
+      if (!member) await directory();
+      const dashboard = !!document.getElementById("daily");
+      const [who, settings, students, plans, alerts] = await Promise.all([
+        request("/me"),
+        request("/settings"),
+        pages("/students"),
+        dashboard ? request("/planned-absences") : [],
+        dashboard ? request("/alerts/absences") : [],
+      ]);
+      if (who.role !== member.role) {
+        location.reload();
+        return;
+      }
+      const chosen = document.getElementById("day");
+      const date =
+        chosen && chosen.dataset.manual === "yes" && chosen.value
+          ? chosen.value
+          : settings.today;
+      // Scheduled polls only replace today's events. A user refresh or focus
+      // also reconciles historical corrections. Reload all at institute midnight.
+      const recentOnly =
+        poll === true &&
+        historyDay === date &&
+        historyZone === settings.timezone;
+      const records = dashboard
+        ? await report(date, date, settings)
+        : recentOnly
+          ? [
+              ...historyRows.filter((r) => r.date !== date),
+              ...(await report(date, date, settings)),
+            ]
+          : format(await pages("/attendance?history=true"), settings);
+      if (seq !== revision) return;
+      if (!dashboard) {
+        historyRows = records;
+        historyDay = date;
+        historyZone = settings.timezone;
+      }
+      refreshPage({
+        students,
+        records,
+        settings,
+        plannedAbsences: plans,
+        alerts,
+        admin: {
+          name: settings.contactName || member.displayName,
+          email: settings.contactEmail || "",
+        },
+      });
+      ready = true;
+      blocked = false;
+      lock(false);
+      message("Synced · " + new Date().toLocaleTimeString());
+    } catch (e) {
+      if (seq === revision) {
+        blocked = true;
+        lock(true);
+        fail(e);
+        document
+          .querySelectorAll(".modal-bg.open")
+          .forEach((node) => node.classList.remove("open"));
+      }
+    }
+  }
+  async function write(work) {
+    if (!ready || blocked || busy)
+      throw Error("Wait for synchronization before saving.");
+    busy = true;
+    revision++;
+    lock(true);
+    selector.disabled = button.disabled = true;
+    message("Saving…");
+    try {
+      return await work();
+    } catch (e) {
+      fail(e);
+      throw e;
+    } finally {
+      busy = false;
+      selector.disabled = button.disabled = false;
+      await refresh();
+    }
+  }
+  function markEvent(studentId, action) {
+    const payload = { studentId, action, idempotencyKey: crypto.randomUUID() };
+    const send = () => request("/attendance/events", "POST", payload);
+    return write(async () => {
+      try {
+        return await send();
+      } catch (e) {
+        if (e.retry) return send();
+        throw e;
+      }
+    });
+  }
+  function start(fn) {
+    refreshPage = fn;
+    button.onclick = refresh;
+    window.addEventListener("online", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("offline", () => {
+      revision++;
+      blocked = true;
+      lock(true);
+      message("Offline · reconnect before saving", true);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refresh();
+    });
+    setInterval(() => {
+      if (!document.hidden && !selector.matches(":focus")) refresh(true);
+    }, 15000);
+    refresh();
+  }
+  return {
+    start,
+    refresh,
+    markEvent,
+    report,
+    fail,
+    lastEvent: (r) => r?.events?.at(-1),
+    saveStudent: (id, details) =>
+      write(() =>
+        request(
+          id ? "/students/" + id : "/students",
+          id ? "PATCH" : "POST",
+          details,
+        ),
+      ),
+    saveSettings: (s) => write(() => request("/settings", "PATCH", s)),
+    addPlannedAbsence: (item) =>
+      write(() => request("/planned-absences", "POST", item)),
+    removePlannedAbsence: (id) =>
+      write(() => request("/planned-absences/" + id, "DELETE")),
+    csv: (v) =>
+      '"' +
+      String(v ?? "")
+        .replace(/^(?=\s*[=+@-])/, "'")
+        .replaceAll('"', '""') +
+      '"',
+  };
 })();

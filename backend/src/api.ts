@@ -57,6 +57,7 @@ export interface Context {
   c: PoolClient;
   tenant: string;
   actor: string;
+  actorLabel: string;
   admin: boolean;
   req: FastifyRequest;
   audit: (action: string, target?: string) => Promise<void>;
@@ -177,7 +178,15 @@ export function api(db: Pool, identity: Identity) {
               [tenant, actor, action, target],
             );
           };
-          return handler({ c, actor, tenant, admin, req, audit });
+          return handler({
+            c,
+            actor,
+            actorLabel: member.displayName,
+            tenant,
+            admin,
+            req,
+            audit,
+          });
         });
       },
     });

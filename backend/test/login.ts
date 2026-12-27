@@ -58,6 +58,8 @@ test("standalone login uses PKCE and clears callback URL", async () => {
         req.headers().authorization === "Bearer example"
       )
         return route.fulfill({ json: [{ name: "Demo School" }] });
+      if (url.pathname === "/index.html")
+        return route.fulfill({ contentType: "text/html", body: "Demo School" });
       return route.abort();
     });
     await page.goto("https://app.test/login");
@@ -68,7 +70,7 @@ test("standalone login uses PKCE and clears callback URL", async () => {
       createHash("sha256").update(verifier).digest("base64url"),
       challenge,
     );
-    assert.equal(page.url(), "https://app.test/login");
+    assert.equal(page.url(), "https://app.test/index.html");
     await page.goto("https://app.test/login?code=wrong&state=wrong");
     await page.getByText("Sign-in failed. Please retry.").waitFor();
   } finally {

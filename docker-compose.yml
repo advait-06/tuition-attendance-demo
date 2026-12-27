@@ -16,6 +16,8 @@ services:
       retries: 30
   api:
     build: ./backend
+    volumes:
+      - ./dist:/frontend:ro
     depends_on:
       db:
         condition: service_healthy

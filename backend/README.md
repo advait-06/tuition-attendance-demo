@@ -1,6 +1,6 @@
-# Local foundation · phases 1 through 4
+# Local foundation · phases 1 through 5
 
-The existing frontend still uses browser storage. This branch adds an isolated
+The root frontend uses this API. This branch adds an isolated
 PostgreSQL 17 environment and a protected TypeScript API. See [API guide](API.md) for sign-in, roles and routes.
 Local tests require no AWS account. Do not put real student data here.
 
@@ -33,7 +33,7 @@ curl --retry 5 --retry-all-errors -fsS http://127.0.0.1:3100/health
 Expect HTTP 200 and status ok. A failed database check returns 503.
 For host development, use npm start from backend instead of the API container.
 The browser test uses an ephemeral Chrome profile with synthetic records and
-intercepted requests. It checks kiosk rendering only. It does not exercise
+two browser contexts connected to the real local database. It checks kiosk rendering only. It does not exercise
 real cameras, consent or matching. To run database tests alone after migration,
 use `node --env-file=.env --test dist/test/database.js` from backend.
 
