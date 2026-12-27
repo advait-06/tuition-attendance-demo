@@ -117,9 +117,11 @@ async function browser(domain: string, client_id: string) {
     }
     sessionStorage.setItem("classroom.access", access_token);
     location.replace(
-      sessionStorage.getItem("classroom.return") === "/admin.html"
-        ? "/admin.html"
-        : "/index.html",
+      sessionStorage.getItem("classroom.return") === "/migration.html"
+        ? "/migration.html"
+        : sessionStorage.getItem("classroom.return") === "/admin.html"
+          ? "/admin.html"
+          : "/index.html",
     );
   } catch {
     status.textContent = "Sign-in failed. Please retry.";

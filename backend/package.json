@@ -9,6 +9,7 @@
     "test": "npm run build && npm run migrate && node --env-file=.env --test dist/test/*.js"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "^0.5.1",
     "aws-jwt-verify": "^5.2.1",
     "fastify": "^5.12.10",
     "pg": "^8.23.1",

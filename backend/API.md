@@ -62,6 +62,9 @@ a different issuer without migrating identities.
 | POST /kiosks/pair | Single-use code returns a 12-hour device token |
 | GET /kiosks/me | Device bearer token. Only device ID, label and readiness |
 | DELETE /kiosks/:id | Admin. Immediately revokes pairing and device access |
+| POST /migrations/preview | Admin. Sanitized backup, optional applySettings and links array of source and target IDs. Returns counts, conflicts, choices and confirmation if eligible |
+| POST /migrations | Admin. Same payload plus confirmation and backupConfirmed set to true. Returns a committed batch receipt |
+| GET /migrations/:id | Admin. Read a completed batch report within the selected institute |
 
 Use JSON request bodies. Reuse the same UUID only for retries of the same event.
 On 409 refresh the affected record before another action. On 401 authenticate
@@ -70,7 +73,7 @@ with backoff. Do not automatically replay non-idempotent creates.
 
 Invitation delivery is manual. Protect codes like passwords and keep request
 bodies out of logs. No email is sent. Cloud exports,
-legacy migration, API Gateway throttling, production secret management and
+API Gateway throttling, production secret management and
 live provider testing are outside this local milestone. Before
 deployment verify Cognito callback URLs, revocation and session expiry against
 the real pool and replace local owner bootstrap with least-privilege provisioning.

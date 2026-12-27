@@ -1,4 +1,4 @@
-# Classroom attendance · Phase 6 local preview
+# Classroom attendance · Phase 7 local preview
 
 The main attendance page and administrator dashboard use a same-origin API.
 See the [local setup](backend/README.md) and [authentication and API guide](backend/API.md).
@@ -13,8 +13,8 @@ separate temporary server with synthetic users and the local PostgreSQL database
 
 ## Data and rollout
 
-* The root pages never read, delete or migrate IndexedDB. Earlier records remain
-  tied to their original browser and origin until an explicit Phase 7 import.
+* Only the [administrator migration wizard](backend/MIGRATION.md) reads legacy
+  browser data on request. Importing leaves the originals in place.
   An empty cloud roster does not mean a browser backup is empty.
 * The main page reads history in pages of 500. Visible pages poll every 15 seconds.
   Focus or Refresh reconciles older changes. The dashboard fetches a selected day

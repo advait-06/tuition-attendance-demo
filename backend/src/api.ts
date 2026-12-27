@@ -1,3 +1,4 @@
+import { imports } from "./imports.js";
 import { faces } from "./faces.js";
 import Fastify, { type FastifyRequest } from "fastify";
 import { randomBytes, createHash, randomUUID } from "node:crypto";
@@ -160,6 +161,7 @@ export function api(db: Pool, identity: Identity) {
   ) {
     app.route({
       method,
+      ...(url.startsWith("/migrations") ? { bodyLimit: 16 * 1024 * 1024 } : {}),
       url: base + url,
       handler: async (req) => {
         const sub = await subject(req);
@@ -175,6 +177,12 @@ export function api(db: Pool, identity: Identity) {
         return withTenant(db, sub, tenant, async (c, role) => {
           const admin = role === "admin";
           need(!restricted || admin, 403, "Administrator required");
+          // Staff mutations can run together but must not race a reviewed import.
+          if (method !== "GET" && !url.startsWith("/migrations"))
+            await c.query(
+              "SELECT pg_advisory_xact_lock_shared(hashtextextended($1,2))",
+              [tenant],
+            );
           const audit = async (action: string, target?: string) => {
             await c.query(
               "INSERT INTO tuition.audit_logs(institute_id,actor_id,action,target_id) VALUES($1,$2,$3,$4)",
@@ -416,6 +424,7 @@ export function api(db: Pool, identity: Identity) {
   );
   faces(app, db, route);
   attendance(route);
+  imports(route);
   return app;
 }
 export type Route = (

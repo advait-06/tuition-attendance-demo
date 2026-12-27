@@ -19,7 +19,8 @@ test('isolated tenant transactions',async t=>{
    await t.test('runtime has no bypass and defaults to empty',async()=>{
      assert.equal((await app.query(read)).rowCount,0);
      assert.equal((await app.query("SELECT rolsuper OR rolbypassrls AS elevated FROM pg_roles WHERE rolname=current_user")).rows[0].elevated,false);
-     for(const table of ['memberships','users','institutes','face_templates','migration_batches','migration_items','kiosk_devices','audit_logs'])
+     for(const table of ['migration_batches','migration_items'])assert.equal((await app.query('SELECT * FROM tuition.'+table)).rowCount,0);
+     for(const table of ['memberships','users','institutes','face_templates','kiosk_devices','audit_logs'])
        await assert.rejects(app.query('SELECT * FROM tuition.'+table),{code:'42501'});
    });
    await t.test('same connection changes role and institute safely',async()=>{

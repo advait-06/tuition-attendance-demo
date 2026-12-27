@@ -1,4 +1,4 @@
-# Local foundation · phases 1 through 6
+# Local foundation · phases 1 through 7
 
 The root frontend uses this API. This branch adds an isolated
 PostgreSQL 17 environment and a protected TypeScript API. See [API guide](API.md) for sign-in, roles and routes.
@@ -55,7 +55,7 @@ Stop from the repository root with
   browser. Session variables can be set by the trusted database client.
   Keep all statements within the supplied transaction client.
 * Role checks run in the API. Kiosk credentials cannot list students through the API.
-  See [face attendance](FACES.md) for device permissions and key handling. Legacy imports remain a future phase.
+  See [face attendance](FACES.md) for device permissions and key handling. See [migration](MIGRATION.md) for the administrator import workflow.
   Legacy records may have non-UUID IDs, missing timestamps and method admin.
   Preserve the source identities when mapping them into this schema.
 * Production will require separate provisioning and runtime roles, private

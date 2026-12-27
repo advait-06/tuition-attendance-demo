@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Import browser data · Classroom</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f7f7;
+        color: #202b36;
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+      }
+      header {
+        background: #172630;
+        color: white;
+        padding: 16px 6%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header a {
+        color: #b9e9d7;
+      }
+      main {
+        max-width: 840px;
+        margin: 24px auto;
+        padding: 0 16px 64px;
+      }
+      h1 {
+        font-size: clamp(25px, 5vw, 34px);
+        letter-spacing: -1px;
+        margin: 24px 0 8px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 12px;
+      }
+      p {
+        margin: 8px 0 14px;
+      }
+      section {
+        border: 1px solid #e0e7e6;
+        background: white;
+        border-radius: 16px;
+        padding: 22px;
+        margin: 16px 0;
+      }
+      small,
+      .muted {
+        color: #526470;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        max-width: 100%;
+      }
+      button,
+      select,
+      input[type="file"] {
+        padding: 9px 13px;
+        border-radius: 9px;
+        background: white;
+        color: #194d41;
+        border: 1px solid #bbcfc8;
+        margin: 4px 4px 4px 0;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button.primary {
+        background: #185b47;
+        color: white;
+        border-color: #185b47;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      label {
+        display: block;
+        margin: 12px 0;
+      }
+      input[type="checkbox"] {
+        accent-color: #185b47;
+        width: 17px;
+        height: 17px;
+        vertical-align: middle;
+      }
+      #summary,
+      #result,
+      #issues,
+      #notice,
+      #changes {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+      #notice:not(:empty) {
+        background: #e7f3ef;
+        padding: 13px;
+        border-radius: 10px;
+        position: sticky;
+        bottom: 8px;
+      }
+      #issues,
+      #notice.error {
+        color: #952f27;
+      }
+      #notice.error {
+        background: #fff0ed;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0;
+      }
+      th,
+      td {
+        padding: 9px 4px;
+        text-align: right;
+        border-bottom: 1px solid #e5eaea;
+        font-variant-numeric: tabular-nums;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>◒ &nbsp; classroom</b><a href="/admin.html">Back to dashboard</a>
+    </header>
+    <main id="migration">
+      <h1>Import browser data</h1>
+      <p>Destination <strong id="destination"></strong></p>
+      <p class="muted">
+        Pause attendance entry on the source device until you finish. This tool
+        leaves the original browser records in place.
+      </p>
+      <section>
+        <h2>1 &nbsp; Choose a source</h2>
+        <button id="discover">Check this browser</button>
+        <span id="found" class="muted"></span>
+        <div id="sources"></div>
+        <label
+          >Or open an original Classroom JSON backup<br /><input
+            id="file"
+            type="file"
+            accept=".json,application/json"
+        /></label>
+        <small
+          >Only records saved in this browser profile on this website are
+          visible. For another device or address, use its downloaded
+          backup.</small
+        >
+      </section>
+      <section id="backup" hidden>
+        <h2>2 &nbsp; Keep the original backup</h2>
+        <p id="summary"></p>
+        <p>
+          The original may include guardian details, face images and
+          descriptors. Save it in a secure location. Face data stays on this
+          device and requires fresh enrollment with consent.
+        </p>
+        <details id="review">
+          <summary>Students to review for re-enrollment</summary>
+          <ul id="faces"></ul>
+        </details>
+        <button id="download">Download original JSON</button>
+        <label
+          ><input id="saved" type="checkbox" disabled /> I verified the
+          downloaded backup and stored it securely.</label
+        >
+        <label
+          ><input id="settings" type="checkbox" /> Apply the source contact,
+          checkout rule, class days and absence threshold where supplied</label
+        >
+        <p id="changes" class="muted"></p>
+        <button id="preview" class="primary" disabled>Preview import</button>
+        <small>
+          Sends non-biometric records for validation. No database writes.</small
+        >
+      </section>
+      <section id="plan" hidden>
+        <h2>3 &nbsp; Review and confirm</h2>
+        <div id="result"></div>
+        <div id="issues"></div>
+        <div id="choices"></div>
+        <div id="confirmBox" hidden>
+          <label
+            ><input type="checkbox" id="approved" /> I checked the destination,
+            timezone and totals. Import these records.</label
+          >
+          <button id="commit" disabled class="primary">Import records</button>
+        </div>
+        <button id="report" hidden>Download reconciliation report</button>
+      </section>
+      <p role="alert" id="notice"></p>
+    </main>
+    <script src="/shared.js"></script>
+    <script src="/migration.js"></script>
+  </body>
+</html>

@@ -9,6 +9,8 @@ export function frontend(app: FastifyInstance, root: string) {
     "/admin.html",
     "/kiosk.html",
     "/shared.js",
+    "/migration.html",
+    "/migration.js",
     "/face.js",
     "/staff-face.js",
     "/kiosk.js",

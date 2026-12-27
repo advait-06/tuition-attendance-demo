@@ -76,7 +76,9 @@ window.AttendanceStore = (() => {
         headers,
         body: data ? JSON.stringify(data) : undefined,
         cache: "no-store",
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(
+          path.startsWith("/migrations") ? 120000 : 12000,
+        ),
       });
     } catch {
       throw Object.assign(
@@ -102,7 +104,9 @@ window.AttendanceStore = (() => {
       const error = (await r.json().catch(() => ({}))).error;
       throw Object.assign(
         Error(
-          r.status === 409 && !path.endsWith("/face-template")
+          r.status === 409 &&
+            !path.startsWith("/migrations") &&
+            !path.endsWith("/face-template")
             ? "Record changed. Review the latest data before retrying."
             : error || "Unable to reach the attendance service.",
         ),
@@ -197,6 +201,19 @@ window.AttendanceStore = (() => {
     const seq = ++revision;
     try {
       if (!member) await directory();
+      if (document.getElementById("migration")) {
+        const who = await request("/me");
+        if (who.role !== "admin") {
+          location.replace("/admin.html");
+          return;
+        }
+        refreshPage(member);
+        ready = true;
+        blocked = false;
+        lock(false);
+        message("Administrator verified");
+        return;
+      }
       const dashboard = !!document.getElementById("daily");
       const [who, settings, students, plans, alerts] = await Promise.all([
         request("/me"),
@@ -326,6 +343,9 @@ window.AttendanceStore = (() => {
           data,
         ),
       ),
+    previewMigration: (body) => request("/migrations/preview", "POST", body),
+    commitMigration: (body) =>
+      write(() => request("/migrations", "POST", body)),
     devices: () => request("/kiosks"),
     register: (label) => write(() => request("/kiosks", "POST", { label })),
     revoke: (id) => write(() => request("/kiosks/" + id, "DELETE")),
