@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classroom — Attendance</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root{--ink:#202b36;--muted:#7d8996;--line:#e7ebef;--bg:#f5f7f8;--white:#fff;--nav:#172630;--mint:#b9e9d7;--green:#267a5e;--amber:#eab35d;--red:#c86758;--blue:#6484a1}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px 'DM Sans',sans-serif}button,input,select{font:inherit}.shell{display:flex;min-height:100vh}.sidebar{width:238px;background:var(--nav);color:#fff;padding:28px 17px;display:flex;flex-direction:column}.brand{display:flex;align-items:center;gap:11px;padding:0 10px 34px;font:800 18px Manrope}.brandmark{width:32px;height:32px;background:var(--mint);color:#16382d;border-radius:10px;display:grid;place-items:center;font-size:18px}.side-label{color:#82909a;font-size:10px;letter-spacing:1.5px;font-weight:700;padding:0 12px;margin:3px 0 10px}.nav{display:flex;align-items:center;gap:12px;color:#aeb9c0;padding:12px;border-radius:9px;cursor:pointer;margin:2px 0}.nav.active,.nav:hover{background:#293b46;color:#fff}.nav span:first-child{font-size:17px;width:20px;text-align:center}.side-bottom{margin-top:auto;border-top:1px solid #31414a;padding:18px 9px 0;display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:50%;background:#f2d8bd;color:#76553c;display:grid;place-items:center;font-weight:700}.admin{font-size:12px}.admin small{display:block;color:#93a0a8;margin-top:3px}.main{flex:1;min-width:0;padding:31px 42px 44px;max-width:1600px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--ink);font-weight:600}.top-right{display:flex;align-items:center;gap:12px}.date-pill{padding:9px 13px;background:#fff;border:1px solid var(--line);border-radius:8px;color:#536170;font-size:12px}.top-link{font-size:11px;color:var(--green);font-weight:700;text-decoration:none;white-space:nowrap}.demo-note{font-size:10px;color:#5e776d;background:#eef7f2;padding:8px 10px;border-radius:7px}.iconbtn{border:1px solid var(--line);background:#fff;width:36px;height:36px;border-radius:9px;color:#566575}.heading{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px}.eyebrow{font-size:11px;color:var(--green);font-weight:700;letter-spacing:1.3px;text-transform:uppercase;margin-bottom:8px}h1{font:800 27px Manrope;margin:0;letter-spacing:-.8px}.subtitle{color:var(--muted);margin-top:7px}.primary{border:0;background:#225f4e;color:#fff;padding:11px 15px;border-radius:8px;font-weight:600;cursor:pointer}.primary:hover{background:#174d3e}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:23px}.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:12px}.stat{padding:17px 18px;position:relative}.stat-head{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.stat-icon{font-size:18px;color:var(--green)}.stat-value{font:800 26px Manrope;margin:13px 0 5px}.stat-foot{font-size:11px;color:#8b96a0}.good{color:var(--green);font-weight:600}.midgrid{display:grid;grid-template-columns:minmax(360px,1.15fr) minmax(315px,.85fr);gap:17px;margin-bottom:18px}.panel{padding:19px}.panel-title{font:700 15px Manrope}.panel-sub{color:var(--muted);font-size:11px;margin-top:4px}.checkin-head{display:flex;justify-content:space-between;align-items:start;margin-bottom:16px}.live{display:flex;align-items:center;gap:6px;color:#448368;font-size:10px;font-weight:700;background:#eff8f3;padding:6px 8px;border-radius:20px}.dot{width:6px;height:6px;border-radius:50%;background:#4ba977}.camera{height:213px;border-radius:9px;background:#e9eef0;position:relative;overflow:hidden;display:grid;place-items:center}.camera video{width:100%;height:100%;object-fit:cover;display:none;transform:scaleX(-1)}.camera canvas{display:none}.cam-empty{text-align:center;color:#74838c}.cam-symbol{font-size:32px;margin-bottom:6px}.cam-empty strong{display:block;color:#56636d;font-size:12px}.cam-empty small{display:block;margin-top:5px;font-size:10px}.cam-hint{position:absolute;top:10px;left:11px;background:#1c2d38bb;color:white;border-radius:5px;padding:5px 7px;font-size:10px;display:none}.cam-guide{position:absolute;width:120px;height:155px;border:1.5px solid #bfe9d5;border-radius:50%;display:none;pointer-events:none}.cam-actions{display:flex;gap:9px;margin-top:12px}.secondary{border:1px solid var(--line);background:white;color:#4e5d68;padding:9px 13px;border-radius:7px;cursor:pointer}.camera-btn{flex:1}.formrow{display:flex;gap:10px;margin-top:12px}.formrow select{flex:1;min-width:0;padding:10px;border-radius:7px;border:1px solid var(--line);background:#fff;color:#4b5963}.record-btn{padding:0 15px}.message{font-size:11px;color:var(--muted);min-height:16px;margin-top:9px}.attendance-list{margin-top:12px}.att-row{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f0f2f4}.att-row:last-child{border:0}.student-avatar{width:32px;height:32px;border-radius:50%;background:#edf2f2;display:grid;place-items:center;font-size:12px;color:#567}.student-name{font-weight:600;font-size:12px}.student-meta{font-size:10px;color:var(--muted);margin-top:3px}.time{font-size:11px;color:#6c7a85}.pill{font-size:10px;padding:5px 8px;border-radius:20px;background:#eaf6ef;color:#458262}.pill.late{background:#fff5e6;color:#b07a2b}.pill.absent{background:#f5eeee;color:#a66b65}.link{color:var(--green);font-size:11px;font-weight:600;cursor:pointer}.tablepanel{padding:0;overflow:hidden}.tablehead{padding:18px 20px;display:flex;justify-content:space-between;align-items:center}.filters{display:flex;gap:8px}.search{border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:11px;width:170px}.filter{border:1px solid var(--line);border-radius:7px;background:#fff;padding:8px 10px;font-size:11px;color:#566575}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th{background:#f8f9fa;color:#87929b;font-size:10px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;padding:11px 20px}td{border-top:1px solid #f0f2f4;padding:12px 20px;font-size:11px;color:#596671}td:first-child{color:#83909a}.studentcell{display:flex;align-items:center;gap:9px;color:#27343d;font-weight:600}.mini{width:27px;height:27px;border-radius:50%;background:#edf1ef;display:grid;place-items:center;color:#537568;font-size:10px}.emptyrow{text-align:center;padding:28px;color:#98a2aa}.toast{position:fixed;right:25px;bottom:22px;background:#203b31;color:#fff;padding:12px 17px;border-radius:9px;box-shadow:0 7px 28px #13261e33;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;font-size:12px}.toast.show{opacity:1;transform:none}.modal-bg{position:fixed;inset:0;background:#12212c77;display:none;place-items:center;padding:20px}.modal-bg.open{display:grid}.modal{background:#fff;border-radius:13px;padding:22px;width:min(480px,100%);max-height:90vh;overflow-y:auto;box-shadow:0 15px 60px #1233}.modal h2{font:700 19px Manrope;margin:0 0 18px}.field{display:block;margin:12px 0;color:#66727c;font-size:11px;font-weight:600}.field input{display:block;width:100%;margin-top:6px;border:1px solid var(--line);padding:10px;border-radius:7px;color:var(--ink)}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.notice{background:#f3f8f5;border:1px solid #e0efe6;color:#547361;border-radius:8px;padding:10px;font-size:11px;margin-top:10px;line-height:1.5}.roster-title{font:700 12px Manrope;margin:19px 0 8px}.roster-list{max-height:180px;overflow:auto;border-top:1px solid var(--line)}.roster-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f4;font-size:11px}.roster-item small{display:block;color:var(--muted);margin-top:3px}.roster-actions{display:flex;gap:5px;margin-left:10px}.mini-action{border:1px solid var(--line);background:#fff;border-radius:5px;padding:5px 7px;color:#52616a;font-size:10px;cursor:pointer}.mini-action:hover{background:#f3f8f5;color:var(--green)}.consent{display:flex;gap:8px;align-items:flex-start;color:#53616a;font-size:11px;line-height:1.5;margin:13px 0}.consent input{margin-top:2px;accent-color:var(--green)}.face-thumb{width:42px;height:42px;object-fit:cover;border-radius:8px;margin-right:8px;vertical-align:middle}.face-photo-row{display:flex;align-items:center;gap:8px}.face-match{font-weight:700;color:var(--green)}.hidden{display:none!important}@media(max-width:980px){.sidebar{width:70px;padding:20px 9px}.brand{padding:0 9px 30px}.brand span:last-child,.nav .navtext,.side-label,.side-bottom .admin{display:none}.nav{justify-content:center;padding:12px 5px}.side-bottom{justify-content:center}.main{padding:26px 22px}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:680px){.sidebar{display:none}.main{padding:20px 14px}.top{margin-bottom:22px}.heading{align-items:start;gap:12px;flex-direction:column}h1{font-size:24px}.stats{gap:9px}.stat{padding:13px}.stat-value{font-size:23px}.midgrid{grid-template-columns:1fr}.tablehead{align-items:start;gap:12px;flex-direction:column}.filters{width:100%}.search{flex:1}.camera{height:195px}}
+</style>
+</head>
+<body><div class="shell">
+<aside class="sidebar"><div class="brand"><div class="brandmark">◒</div><span>classroom</span></div><div class="side-label">WORKSPACE</div><div class="nav active"><span>▦</span><span class="navtext">Overview</span></div><div class="nav" onclick="document.querySelector('#attendanceTable').scrollIntoView({behavior:'smooth'})"><span>◷</span><span class="navtext">Attendance</span></div><div class="nav" onclick="openStudents()"><span>♙</span><span class="navtext">Students</span></div><div class="nav"><span>▤</span><span class="navtext">Reports</span></div><button class="side-bottom" onclick="openAdmin()" style="width:100%;background:none;color:inherit;text-align:left;cursor:pointer;border:0;font:inherit"><div class="avatar" id="adminAvatar">A</div><div class="admin"><span id="adminName">Aarav Mehta</span><small>Administrator · Settings</small></div></button></aside>
+<main class="main"><div class="top"><div class="crumb">Workspace &nbsp;/&nbsp; <b>Overview</b></div><div class="top-right"><div class="date-pill" id="datePill"></div><div class="demo-note">Demo only · saved on this device</div><a class="top-link" href="./admin.html">Admin records</a><a class="top-link" href="./kiosk.html">Attendance kiosk</a><button class="iconbtn" onclick="openAdmin()" title="Administrator settings">⚙</button></div></div>
+<section class="heading"><div><div class="eyebrow">MONDAY, 18 AUGUST 2025</div><h1><span id="greetingText">Good morning</span>, <span id="greetingName">Aarav</span> <span style="font-size:22px">☀</span></h1><div class="subtitle">Here’s what’s happening at your class today.</div></div><button class="primary" onclick="openStudents()">＋ &nbsp;Add student</button></section>
+<section class="stats"><div class="stat"><div class="stat-head">Students enrolled <span class="stat-icon">♙</span></div><div class="stat-value" id="totalStat">24</div><div class="stat-foot"><span class="good">↑ 2</span> added this month</div></div><div class="stat"><div class="stat-head">Present today <span class="stat-icon">✓</span></div><div class="stat-value" id="presentStat">18</div><div class="stat-foot"><span class="good" id="presentPercent">75%</span> of all students</div></div><div class="stat"><div class="stat-head">Late arrivals <span class="stat-icon" style="color:#c18b45">◷</span></div><div class="stat-value" id="lateStat">2</div><div class="stat-foot">Arrived after 4:15 PM</div></div><div class="stat"><div class="stat-head">Not checked in <span class="stat-icon" style="color:#78899a">–</span></div><div class="stat-value" id="absentStat">4</div><div class="stat-foot">Expected in today’s class</div></div></section>
+<section class="midgrid"><div class="panel"><div class="checkin-head"><div><div class="panel-title">Student attendance</div><div class="panel-sub">Camera will look for an enrolled student face</div></div><span class="live"><i class="dot"></i> READY</span></div><div class="camera"><video id="video" autoplay muted playsinline></video><div class="cam-empty" id="camEmpty"><div class="cam-symbol">▣</div><strong>Camera is ready when you are</strong><small>Start camera to begin a student check-in</small></div><div class="cam-hint" id="camHint">● CAMERA LIVE</div><div class="cam-guide" id="camGuide"></div><canvas id="capture"></canvas></div><div class="cam-actions"><button class="secondary camera-btn" id="cameraBtn" onclick="toggleCamera()">◉ &nbsp;Start camera</button><button class="secondary" id="snapshotBtn" onclick="identifyNow()" disabled>Identify now</button></div><div class="formrow"><select id="studentSelect" aria-label="Select student" onchange="updateAttendanceAction()"></select><button class="primary record-btn" id="recordButton" onclick="recordAttendance()">Check in</button></div><div class="message" id="cameraMessage">Confirm the suggested name, then check in. Check out later using this same button.</div></div>
+<div class="panel"><div class="checkin-head"><div><div class="panel-title">Today’s attendance</div><div class="panel-sub" id="todaySub">Students checked in for today</div></div><span class="link" onclick="document.querySelector('#attendanceTable').scrollIntoView({behavior:'smooth'})">View all →</span></div><div class="attendance-list" id="todayList"></div></div></section>
+<section class="panel tablepanel" id="attendanceTable"><div class="tablehead"><div><div class="panel-title">Attendance records</div><div class="panel-sub">Check-in and check-out times for each class day</div></div><div class="filters"><input class="search" id="search" placeholder="⌕  Search student..." oninput="renderTable()"><select class="filter" id="statusFilter" onchange="renderTable()"><option value="all">All status</option><option>Present</option><option>Late</option></select><button class="filter" onclick="exportCSV()">↓ &nbsp;Export</button></div></div><div class="tablewrap"><table><thead><tr><th>DATE</th><th>STUDENT</th><th>CLASS</th><th>CHECK-IN</th><th>CHECK-OUT</th><th>STATUS</th><th>RECORDED BY</th></tr></thead><tbody id="tableBody"></tbody></table></div></section>
+</main></div><div class="toast" id="toast"></div>
+<div class="modal-bg" id="studentModal"><div class="modal"><h2 id="studentFormTitle">Add a student</h2><label class="field">Student name<input id="newName" maxlength="100" placeholder="e.g. Maya Patel"></label><label class="field">Class / batch<input id="newClass" maxlength="100" placeholder="e.g. Grade 10 · Science"></label><label class="field">Student ID / roll number<input id="newRoll" maxlength="40" placeholder="Optional"></label><label class="field">Parent / guardian name<input id="guardianName" maxlength="100" placeholder="Optional"></label><label class="field">Parent / guardian phone<input id="guardianPhone" maxlength="30" type="tel" placeholder="Optional"></label><label class="field">Face photo for attendance matching<input id="facePhotoInput" type="file" accept="image/*" capture="user" onchange="readFacePhoto(event)"></label><div id="facePhotoStatus" class="notice">Choose a clear, front-facing photo with only the student in frame. Face recognition runs on this computer.</div><label class="consent"><input id="faceConsent" type="checkbox"> I have the student’s or parent/guardian’s permission to use this face photo for attendance.</label><div class="modal-actions"><button class="secondary" onclick="resetStudentForm()">Clear form</button><button class="primary" id="saveStudentButton" onclick="saveStudent()">Add student</button></div><div class="roster-title">Student records <span id="rosterCount" style="color:var(--muted);font-weight:500"></span></div><div id="rosterList" class="roster-list"></div><div class="modal-actions"><button class="secondary" onclick="closeStudents()">Done</button></div></div></div>
+<div class="modal-bg" id="adminModal"><div class="modal"><h2>Administrator details</h2><label class="field">Name<input id="adminNameInput" maxlength="100"></label><label class="field">Email<input id="adminEmailInput" type="email" maxlength="254"></label><div class="notice">These details appear on the dashboard and new attendance records.</div><label class="field">Checkout rule<select id="checkoutRule"><option value="optional">Checkout is optional</option><option value="required">Checkout is required</option></select></label><div class="notice">When checkout is required, an unchecked-out student is shown as Awaiting checkout until the tutor records their departure.</div><div class="notice">Data is saved on this device. Ask the browser to keep it and download a backup regularly.</div><div class="modal-actions" style="justify-content:flex-start"><button class="secondary" onclick="requestPersistentStorage()">Keep data on this device</button><button class="secondary" onclick="exportBackup()">Download backup</button><label class="secondary" style="cursor:pointer">Restore backup<input id="backupInput" type="file" accept="application/json,.json" onchange="importBackup(event)" hidden></label></div><div class="modal-actions"><button class="secondary" onclick="closeAdmin()">Cancel</button><button class="primary" onclick="saveAdmin()">Save details</button></div></div></div>
+<script src="./vendor/face-api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let students = [];
+let records = [];
+let admin = {name:'Aarav Mehta',email:'admin@classroom.local'};
+let settings = {checkoutRequired:false};
+let stream = null;
+let editingStudentId = null;
+let faceModelsPromise = null;
+let recognitionTimer = null;
+let recognitionBusy = false;
+let pendingFaceImage = null;
+let pendingFaceDescriptor = null;
+const faceDistanceLimit = 0.5;
+const localDate = date => {
+  const d = date || new Date();
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+};
+const todayKey = localDate();
+const initials = name => name.split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase();
+const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const demoStorageKey = 'classroom-attendance-pages-demo-v1';
+const databaseName = 'classroom-attendance-persistent-v2';
+let backupDirectory = null;
+function openDatabase() { return new Promise((resolve,reject) => { const request=indexedDB.open(databaseName,1); request.onupgradeneeded=()=>request.result.createObjectStore('items'); request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error); }); }
+async function dbGet(key) { const db=await openDatabase(); return new Promise((resolve,reject)=>{ const tx=db.transaction('items','readonly'); const request=tx.objectStore('items').get(key); request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error); }); }
+async function dbPut(key,value) { const db=await openDatabase(); return new Promise((resolve,reject)=>{ const tx=db.transaction('items','readwrite'); tx.objectStore('items').put(value,key); tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error); }); }
+function emptyState() { return {students:[],records:[],plannedAbsences:[],admin:{name:'Demo Administrator',email:'demo@example.test'},settings:{checkoutRequired:false,absenceThreshold:3}}; }
+function normalizeLocalRecord(row){if(Array.isArray(row.events))return row;const events=[];if(row.time)events.push({type:'checkIn',time:row.time,at:row.checkedInAt||'',method:'manual',by:row.by||'Administrator'});if(row.checkedOutTime)events.push({type:'checkOut',time:row.checkedOutTime,at:row.checkedOutAt||'',method:'manual',by:row.checkedOutBy||row.by||'Administrator'});return {...row,events};}
+async function readDemoState() {
+  const saved=await dbGet('state'); if(saved&&Array.isArray(saved.students)&&Array.isArray(saved.records)) return {...emptyState(),...saved,records:saved.records.map(normalizeLocalRecord),plannedAbsences:saved.plannedAbsences||[],settings:{checkoutRequired:false,absenceThreshold:3,...saved.settings}};
+  try { const old=JSON.parse(localStorage.getItem(demoStorageKey)||'null'); if(old&&Array.isArray(old.students)&&Array.isArray(old.records)){ const migrated={...emptyState(),...old,records:old.records.map(normalizeLocalRecord),plannedAbsences:old.plannedAbsences||[],settings:{checkoutRequired:false,absenceThreshold:3,...old.settings}}; await dbPut('state',migrated); return migrated; } } catch {}
+  const fresh=emptyState(); await dbPut('state',fresh); return fresh;
+}
+async function saveDemoState(state) { await dbPut('state',state); }
+function demoId() { return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
+async function api(path, options={}) {
+  const state = await readDemoState();
+  const method = options.method || 'GET';
+  const body = options.body ? JSON.parse(options.body) : {};
+  if (path === '/api/state' && method === 'GET') return state;
+  if (path === '/api/students' && method === 'POST') {
+    const student = {id:demoId(),name:body.name,cls:body.cls,rollNumber:body.rollNumber||'',guardianName:body.guardianName||'',guardianPhone:body.guardianPhone||'',active:true,createdAt:new Date().toISOString(),...(body.faceImage ? {faceImage:body.faceImage,faceDescriptor:body.faceDescriptor,faceConsent:true} : {})};
+    state.students.push(student); await saveDemoState(state); return student;
+  }
+  if (path.startsWith('/api/students/') && method === 'PUT') {
+    const id = decodeURIComponent(path.slice('/api/students/'.length));
+    const student = state.students.find(item => item.id === id);
+    if (!student) throw new Error('Student not found.');
+    if (body.active !== undefined) student.active = Boolean(body.active);
+    else {
+      Object.assign(student,{name:body.name,cls:body.cls,rollNumber:body.rollNumber||'',guardianName:body.guardianName||'',guardianPhone:body.guardianPhone||''});
+      if (body.faceImage) Object.assign(student,{faceImage:body.faceImage,faceDescriptor:body.faceDescriptor,faceConsent:true});
+      else if (body.faceConsent === false) { delete student.faceImage; delete student.faceDescriptor; student.faceConsent = false; }
+    }
+    await saveDemoState(state); return student;
+  }
+  if (path === '/api/admin' && method === 'PUT') { state.admin={name:body.name,email:body.email};state.settings={...state.settings,checkoutRequired:body.checkoutRequired===true};await saveDemoState(state);return state; }
+  if(path==='/api/settings'&&method==='PUT'){state.settings={...state.settings,...body};await saveDemoState(state);return state.settings;}
+  if(path==='/api/planned-absences'&&method==='POST'){const entry={id:demoId(),...body,createdAt:new Date().toISOString()};state.plannedAbsences.push(entry);await saveDemoState(state);return entry;}
+  if(path.startsWith('/api/planned-absences/')&&method==='DELETE'){state.plannedAbsences=state.plannedAbsences.filter(item=>item.id!==decodeURIComponent(path.split('/').pop()));await saveDemoState(state);return {ok:true};}
+  if (path === '/api/attendance' && method === 'POST') {
+    const student=state.students.find(item=>item.id===body.studentId&&item.active!==false);if(!student)throw new Error('Choose an active student first.');
+    const now=new Date();let record=state.records.find(item=>item.studentId===student.id&&item.date===body.date);
+    if(!record){record={id:demoId(),studentId:student.id,date:body.date,cls:student.cls,by:state.admin.name,status:now.getHours()>16||(now.getHours()===16&&now.getMinutes()>15)?'Late':'Present',events:[]};state.records.push(record);}
+    const last=record.events?.at(-1),expected=last?.type==='checkIn'?'checkOut':'checkIn',action=body.action||expected;if(action!==expected)throw new Error(`Next event must be ${expected==='checkIn'?'check-in':'check-out'}.`);
+    const event={type:action,at:now.toISOString(),time:now.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),method:body.method||'admin',by:state.admin.name};record.events=record.events||[];record.events.push(event);record.time=record.events.find(item=>item.type==='checkIn')?.time||'';record.checkedOutTime=record.events.at(-1)?.type==='checkOut'?record.events.at(-1).time:'';await saveDemoState(state);return record;
+  }
+  throw new Error('Demo action is not available.');
+}
+async function loadState() {
+  if (location.protocol === 'file:') {
+    $('cameraMessage').textContent = 'Start the app with npm start, then open http://localhost:3000. The file preview cannot save student photos.';
+    toast('Open the app from http://localhost:3000 to save student records and photos');
+    return;
+  }
+  try {
+    const state = await api('/api/state');
+    students = state.students;
+    records = state.records;
+    admin = state.admin || admin;
+    settings = state.settings || settings;
+    render();
+  } catch (error) { toast(`Could not load app data: ${error.message}`); }
+}
+function render() {
+  $('datePill').textContent = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  document.querySelector('.eyebrow').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+  $('adminName').textContent = admin.name;
+  $('adminAvatar').textContent = initials(admin.name) || 'A';
+  $('greetingName').textContent = admin.name.split(/\s+/)[0] || 'there';
+  const hour=new Date().getHours();$('greetingText').textContent=hour>=5&&hour<12?'Good morning':hour>=12&&hour<17?'Good afternoon':hour>=17&&hour<22?'Good evening':'Good night';
+  const activeStudents = students.filter(student => student.active !== false);
+  const hasFaceRoster = activeStudents.some(student => student.faceConsent && Array.isArray(student.faceDescriptor));
+  if (stream && hasFaceRoster && !recognitionTimer) recognitionTimer = setInterval(() => recognizeCurrentFrame(false), 1800);
+  if (stream && !hasFaceRoster && recognitionTimer) { clearInterval(recognitionTimer); recognitionTimer = null; }
+  const today = records.filter(record => record.date === todayKey);
+  $('totalStat').textContent = activeStudents.length;
+  $('presentStat').textContent = today.length;
+  $('presentPercent').textContent = `${activeStudents.length ? Math.round(today.length / activeStudents.length * 100) : 0}%`;
+  $('lateStat').textContent = today.filter(record => record.status === 'Late').length;
+  $('absentStat').textContent = Math.max(0, activeStudents.length - today.length);
+  $('todaySub').textContent = `${today.length} of ${activeStudents.length} students checked in`;
+  const select = $('studentSelect');
+  const selected = select.value;
+  select.innerHTML = activeStudents.length ? activeStudents.map(student => `<option value="${esc(student.id)}">${esc(student.name)} · ${esc(student.cls)}</option>`).join('') : '<option value="">Add a student to get started</option>';
+  if (selected && activeStudents.some(student => student.id === selected)) select.value = selected;
+  updateAttendanceAction();
+  $('rosterCount').textContent = students.length ? `· ${activeStudents.length} active / ${students.length} total` : '';
+  $('rosterList').innerHTML = students.length ? students.map(student => `<div class="roster-item"><span class="face-photo-row">${student.faceImage ? `<img class="face-thumb" src="${student.faceImage}" alt="Enrolled photo">` : ''}<span><b>${esc(student.name)}</b><small>${esc(student.cls)}${student.rollNumber ? ` · ID ${esc(student.rollNumber)}` : ''}${student.guardianName ? ` · Guardian: ${esc(student.guardianName)}` : ''}${student.guardianPhone ? ` · ${esc(student.guardianPhone)}` : ''}${student.faceDescriptor ? ' · Face enrolled' : ' · Manual check-in'}</small></span></span><span class="roster-actions"><button class="mini-action" onclick="editStudent('${esc(student.id)}')">Edit</button><button class="mini-action" onclick="toggleStudent('${esc(student.id)}',${student.active === false})">${student.active === false ? 'Restore' : 'Archive'}</button></span></div>`).join('') : '<div class="emptyrow">No student records yet.</div>';
+  const latest = today.slice().reverse().slice(0,5);
+  $('todayList').innerHTML = latest.length ? latest.map(record => {
+    const student = students.find(item => item.id === record.studentId);
+    if (!student) return '';
+    return `<div class="att-row"><div class="student-avatar">${initials(esc(student.name))}</div><div><div class="student-name">${esc(student.name)}</div><div class="student-meta">${esc(record.cls || student.cls)}</div></div><span class="${record.status === 'Late' ? 'pill late' : 'pill'}">${esc(eventSummary(record))}</span></div>`;
+  }).join('') : `<div class="emptyrow">${activeStudents.length ? 'No check-ins recorded today yet.' : 'Add students to see attendance here.'}</div>`;
+  renderTable();
+}
+function renderTable() {
+  const query = $('search').value.toLowerCase();
+  const filter = $('statusFilter').value;
+  const rows = records.slice().reverse().filter(record => {
+    const student = students.find(item => item.id === record.studentId);
+    return student && student.name.toLowerCase().includes(query) && (filter === 'all' || record.status === filter);
+  });
+  $('tableBody').innerHTML = rows.length ? rows.map(record => {
+    const student = students.find(item => item.id === record.studentId);
+    const date = new Date(`${record.date}T12:00:00`).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    return `<tr><td>${date}</td><td><div class="studentcell"><span class="mini">${initials(esc(student.name))}</span>${esc(student.name)}</div></td><td>${esc(record.cls || student.cls)}</td><td>${esc(eventTimes(record,'checkIn'))}</td><td>${esc(eventTimes(record,'checkOut'))}</td><td><span class="${record.status === 'Late' ? 'pill late' : 'pill'}">${esc(record.status)}</span></td><td>${esc(record.by || 'Administrator')}</td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="emptyrow">No attendance records yet.</td></tr>';
+}
+function updateAttendanceAction(){const id=$('studentSelect').value;const record=records.find(item=>item.studentId===id&&item.date===todayKey);const last=record?.events?.at(-1);const checkedIn=last?last.type==='checkIn':Boolean(record?.time&&!record?.checkedOutTime);$('recordButton').textContent=checkedIn?'Check out':'Check in';$('recordButton').disabled=!id; }
+function eventTimes(record,type){const events=record.events||[{type:'checkIn',time:record.time},{type:'checkOut',time:record.checkedOutTime}];return events.filter(e=>e.type===type&&e.time).map(e=>e.time).join(' · ')||'—';}
+function eventSummary(record){const events=record.events||[{type:'checkIn',time:record.time},{type:'checkOut',time:record.checkedOutTime}];let open=false,parts=[];for(const e of events){if(e.type==='checkIn'){if(open)parts.push('OUT pending');parts.push(`IN ${e.time}`);open=true;}else{parts.push(`OUT ${e.time}`);open=false;}}if(open)parts.push('present');return parts.join(' → ');}
+async function toggleCamera() {
+  if (stream) {
+    if (recognitionTimer) clearInterval(recognitionTimer); recognitionTimer = null;
+    stream.getTracks().forEach(track => track.stop()); stream = null; $('video').srcObject = null; $('video').style.display = 'none';
+    $('camEmpty').style.display = 'block'; $('camHint').style.display = 'none'; $('camGuide').style.display = 'none'; $('cameraBtn').innerHTML = '◉ &nbsp;Start camera'; $('snapshotBtn').disabled = true; $('cameraMessage').textContent = 'Camera is off.'; return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    $('video').srcObject = stream; $('video').style.display = 'block'; $('camEmpty').style.display = 'none'; $('camHint').style.display = 'block'; $('camGuide').style.display = 'block';
+    $('cameraBtn').innerHTML = '◉ &nbsp;Stop camera'; $('snapshotBtn').disabled = false; $('cameraMessage').textContent = 'Loading face recognition models…';
+    await ensureFaceModels();
+    const enrolled = students.filter(student => student.active !== false && student.faceDescriptor && student.faceConsent);
+    $('cameraMessage').textContent = enrolled.length ? 'Camera live. Looking for an enrolled face…' : 'Camera is live. Add an enrolled student photo to enable matching.';
+    if (enrolled.length) recognitionTimer = setInterval(() => recognizeCurrentFrame(false), 1800);
+  } catch {
+    if (stream) stream.getTracks().forEach(track => track.stop()); stream = null;
+    $('video').srcObject = null; $('video').style.display = 'none'; $('camEmpty').style.display = 'block'; $('camHint').style.display = 'none'; $('camGuide').style.display = 'none';
+    $('cameraBtn').innerHTML = '◉ &nbsp;Start camera'; $('snapshotBtn').disabled = true;
+    $('cameraMessage').textContent = 'Camera or face models are unavailable. Check permission and restart the app.'; toast('Could not start camera recognition');
+  }
+}
+async function ensureFaceModels() {
+  if (!faceModelsPromise) faceModelsPromise = Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri('./models'),
+    faceapi.nets.faceLandmark68Net.loadFromUri('./models'),
+    faceapi.nets.faceRecognitionNet.loadFromUri('./models')
+  ]).catch(error => { faceModelsPromise = null; throw error; });
+  return faceModelsPromise;
+}
+function euclideanDistance(a,b) {
+  let total = 0; for (let i=0;i<a.length;i++) total += (a[i]-b[i]) ** 2;
+  return Math.sqrt(total);
+}
+async function recognizeCurrentFrame(manual) {
+  if (!stream || recognitionBusy || !$('video').videoWidth) return;
+  recognitionBusy = true;
+  try {
+    await ensureFaceModels();
+    const detections = await faceapi.detectAllFaces($('video'), new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.5})).withFaceLandmarks().withFaceDescriptors();
+    if (!detections.length) {
+      $('cameraMessage').textContent = manual ? 'No clear face found. Face the camera with brighter, even lighting.' : 'No face visible. Looking for an enrolled student…';
+      return;
+    }
+    if (detections.length !== 1) {
+      $('cameraMessage').textContent = 'More than one face found. Ask one student to stand in front of the camera.';
+      return;
+    }
+    const candidates = students.filter(student => student.active !== false && student.faceConsent && Array.isArray(student.faceDescriptor));
+    if (!candidates.length) {
+      $('cameraMessage').textContent = 'No active students have an enrolled face photo yet.';
+      return;
+    }
+    const current = Array.from(detections[0].descriptor);
+    const ranked = candidates.map(student => ({student,distance:euclideanDistance(current,student.faceDescriptor)})).sort((a,b)=>a.distance-b.distance);
+    const match = ranked[0];
+    if (match.distance <= faceDistanceLimit) {
+      $('studentSelect').value = match.student.id;
+      updateAttendanceAction();
+      $('cameraMessage').innerHTML = `<span class="face-match">Face match: ${esc(match.student.name)}</span> · Please confirm the name, then mark present.`;
+    } else if (manual) {
+      $('cameraMessage').textContent = 'Face found, but no confident roster match. Select the student manually or enroll a clearer photo.';
+    } else {
+      $('cameraMessage').textContent = 'Face found. No roster match yet; keep still or select the student manually.';
+    }
+  } catch (error) {
+    if (manual) $('cameraMessage').textContent = `Recognition could not finish: ${error.message}`;
+  } finally { recognitionBusy = false; }
+}
+function identifyNow() {
+  if (!stream) { $('cameraMessage').textContent = 'Start the camera first.'; return; }
+  recognizeCurrentFrame(true);
+}
+async function readFacePhoto(event) {
+  const file = event.target.files?.[0]; if (!file) return;
+  if (location.protocol === 'file:') { $('facePhotoStatus').textContent = 'Open the app from http://localhost:3000 to load face models and save photos.'; return; }
+  pendingFaceImage = null; pendingFaceDescriptor = null;
+  if (file.size > 8_000_000) { $('facePhotoStatus').textContent = 'Choose an image smaller than 8 MB.'; return; }
+  $('facePhotoStatus').textContent = 'Checking the photo for one clear face…';
+  try {
+    await ensureFaceModels();
+    const image = new Image(); image.src = URL.createObjectURL(file); await image.decode();
+    const scale = Math.min(1,640/Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas = document.createElement('canvas'); canvas.width=Math.round(image.naturalWidth*scale); canvas.height=Math.round(image.naturalHeight*scale);
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height); URL.revokeObjectURL(image.src);
+    const detections = await faceapi.detectAllFaces(canvas,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.5})).withFaceLandmarks().withFaceDescriptors();
+    if (detections.length !== 1) throw new Error(detections.length ? 'Use a photo with only one face.' : 'No clear face found. Try a brighter, front-facing photo.');
+    pendingFaceImage = canvas.toDataURL('image/jpeg',0.78);
+    pendingFaceDescriptor = Array.from(detections[0].descriptor);
+    $('facePhotoStatus').innerHTML = `<img class="face-thumb" src="${pendingFaceImage}" alt="Photo preview">Face found. Check the permission box, then save the student.`;
+  } catch (error) { $('facePhotoStatus').textContent = error.message || 'Could not read that photo.'; }
+}
+async function recordAttendance() {
+  const studentId = $('studentSelect').value;
+  if (!studentId) return;
+  try {
+    const existing=records.find(item=>item.studentId===studentId&&item.date===todayKey);
+    const last=existing?.events?.at(-1);
+    const action=last?.type==='checkIn'||(!existing?.events?.length&&existing?.time&&!existing?.checkedOutTime)?'checkOut':'checkIn';
+    const record=await api('/api/attendance',{method:'POST',body:JSON.stringify({studentId,date:todayKey,action,method:'admin'})});
+    if(existing) records=records.map(item=>item.id===record.id?record:item); else records.push(record);
+    render(); toast(`${students.find(item=>item.id===studentId).name} ${action==='checkIn'?'checked in':'checked out'}`);
+  } catch(error) { toast(error.message); await loadState(); }
+}
+function openStudents() { resetStudentForm(); $('studentModal').classList.add('open'); $('newName').focus(); }
+function closeStudents() { $('studentModal').classList.remove('open'); }
+function resetStudentForm() {
+  editingStudentId = null;
+  $('studentFormTitle').textContent = 'Add a student';
+  $('saveStudentButton').textContent = 'Add student';
+  $('newName').value = ''; $('newClass').value = ''; $('newRoll').value = ''; $('guardianName').value = ''; $('guardianPhone').value = '';
+  $('facePhotoInput').value = ''; $('faceConsent').checked = false; pendingFaceImage = null; pendingFaceDescriptor = null;
+  $('facePhotoStatus').textContent = 'Choose a clear, front-facing photo with only the student in frame. Face recognition runs on this computer.';
+}
+function editStudent(id) {
+  const student = students.find(item => item.id === id); if (!student) return;
+  editingStudentId = id;
+  $('studentFormTitle').textContent = 'Edit student record';
+  $('saveStudentButton').textContent = 'Save changes';
+  $('newName').value = student.name; $('newClass').value = student.cls; $('newRoll').value = student.rollNumber || ''; $('guardianName').value = student.guardianName || ''; $('guardianPhone').value = student.guardianPhone || '';
+  $('faceConsent').checked = Boolean(student.faceConsent);
+  $('facePhotoStatus').textContent = student.faceImage ? 'A face photo is already enrolled. Choose a new photo to replace it.' : 'Choose a clear, front-facing photo with only the student in frame.';
+  $('newName').focus();
+}
+async function toggleStudent(id, restore) {
+  const student = students.find(item => item.id === id); if (!student) return;
+  try { Object.assign(student, await api(`/api/students/${encodeURIComponent(id)}`,{method:'PUT',body:JSON.stringify({active:restore})})); render(); toast(restore ? 'Student restored to active roster' : 'Student archived; attendance history kept'); }
+  catch(error) { toast(error.message); }
+}
+async function saveStudent() {
+  const name = $('newName').value.trim(), cls = $('newClass').value.trim();
+  if (!name) { $('newName').focus(); return; }
+  if (!cls) { $('newClass').focus(); return; }
+  const details = {name,cls,rollNumber:$('newRoll').value.trim(),guardianName:$('guardianName').value.trim(),guardianPhone:$('guardianPhone').value.trim()};
+  if (pendingFaceImage) {
+    if (!$('faceConsent').checked) { $('faceConsent').focus(); toast('Confirm permission before saving the face photo'); return; }
+    details.faceImage = pendingFaceImage; details.faceDescriptor = pendingFaceDescriptor; details.faceConsent = true;
+  } else if (editingStudentId && students.find(student => student.id === editingStudentId)?.faceImage && !$('faceConsent').checked) {
+    details.faceConsent = false;
+  }
+  try {
+    if (editingStudentId) {
+      const updated = await api(`/api/students/${encodeURIComponent(editingStudentId)}`,{method:'PUT',body:JSON.stringify(details)});
+      students = students.map(student => student.id === updated.id ? updated : student);
+      toast(`${name}'s record updated`);
+    } else {
+      students.push(await api('/api/students',{method:'POST',body:JSON.stringify(details)}));
+      toast(`${name} added to the roster`);
+    }
+    resetStudentForm(); render();
+  } catch(error) { toast(error.message); }
+}
+function openAdmin() { $('adminNameInput').value = admin.name; $('adminEmailInput').value = admin.email; $('checkoutRule').value=settings.checkoutRequired?'required':'optional'; $('adminModal').classList.add('open'); }
+function closeAdmin() { $('adminModal').classList.remove('open'); }
+async function saveAdmin() {
+  try { const saved=await api('/api/admin',{method:'PUT',body:JSON.stringify({name:$('adminNameInput').value.trim(),email:$('adminEmailInput').value.trim(),checkoutRequired:$('checkoutRule').value==='required'})}); admin=saved.admin||saved;settings=saved.settings||settings;render();closeAdmin();toast('Administrator details saved'); }
+  catch(error) { toast(error.message); }
+}
+function exportCSV() {
+  const rows = [['Date','Student','Class','Check-in','Check-out','Status','Recorded by'],...records.map(record => {
+    const student = students.find(item => item.id === record.studentId);
+    return [record.date,student?.name || '',record.cls || student?.cls || '',record.time,record.checkedOutTime||'',record.status,record.by || 'Administrator'];
+  })];
+  const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"','""')}"`).join(',')).join('\n');
+  const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); link.download = 'classroom-attendance.csv'; link.click(); URL.revokeObjectURL(link.href); toast('Attendance CSV exported');
+}
+async function requestPersistentStorage(){try{const persisted=await navigator.storage?.persist?.();toast(persisted?'Browser will protect this app’s saved data from routine cleanup.':'Browser did not grant persistent storage; download a backup to be safe.');}catch{toast('Could not request persistent storage in this browser.');}}
+async function exportBackup(){try{const state=await readDemoState();const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));link.download='classroom-attendance-backup.json';link.click();URL.revokeObjectURL(link.href);toast('Backup downloaded');}catch(error){toast(`Backup failed: ${error.message}`);}}
+async function importBackup(event){const file=event.target.files?.[0];if(!file)return;try{const state=JSON.parse(await file.text());if(!Array.isArray(state.students)||!Array.isArray(state.records))throw new Error('This file is not an attendance backup.');state.settings={checkoutRequired:false,...state.settings};await saveDemoState(state);students=state.students;records=state.records;admin=state.admin||admin;settings=state.settings;render();toast('Backup restored');}catch(error){toast(error.message||'Could not restore backup.');}finally{event.target.value='';}}
+function toast(message) { const element=$('toast'); element.textContent=message; element.classList.add('show'); setTimeout(()=>element.classList.remove('show'),2600); }
+loadState();
+</script></body></html>
