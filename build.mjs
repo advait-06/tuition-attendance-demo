@@ -64,7 +64,7 @@ export async function build(output, cloud = false, env = process.env) {
   await mkdir(new URL("login/", output));
   await writeFile(
     new URL("login/index.html", output),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src ${api} ${domain}; base-uri 'none'; form-action 'none'"><title>Classroom sign in</title></head><body><main><h1>Classroom</h1><p id="status">Sign in to view your institutes.</p><button id="sign">Sign in</button> <button id="out">Sign out</button></main><script src="/login/auth.js"></script></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src ${api} ${domain}; base-uri 'none'; form-action 'none'"><title>Classroom sign in</title></head><body><main><h1>Classroom</h1><p id="status">Sign in to view your institutes.</p><p><label>Teacher invitation code (optional) <input id="invite" type="password" autocomplete="off" maxlength="43"></label></p><button id="sign">Sign in</button> <button id="out">Sign out</button></main><script src="/login/auth.js"></script></body></html>`,
   );
   await writeFile(
     new URL("login/auth.js", output),

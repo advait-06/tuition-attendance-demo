@@ -7,11 +7,13 @@ export function password(admin=false) {
 }
 
 export function pool(admin=false, max=5) {
-  return new Pool({
+  const db=new Pool({
     host:process.env.CONTAINER_MODE==='1'?'db':'127.0.0.1', port:Number(process.env.LOCAL_DB_PORT || 55432),
     database:'tuition_local', user:admin?'postgres':'tuition_api',
     password:password(admin), max, connectionTimeoutMillis:3000
   });
+  db.on("error", () => console.error("Idle database connection closed"));
+  return db;
 }
 
 // Only pass a server-verified identity. Transaction settings are a trusted

@@ -29,7 +29,7 @@ export function login(app: FastifyInstance) {
       .header("Referrer-Policy", "no-referrer")
       .type("text/html")
       .send(
-        '<!doctype html><title>Classroom sign in</title><h1>Classroom</h1><p id="status">Sign in to view your institutes.</p><button id="sign">Sign in</button> <button id="out">Sign out</button><script src="/auth.js"></script>',
+        '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classroom sign in</title><h1>Classroom</h1><p id="status">Sign in to view your institutes.</p><p><label>Teacher invitation code (optional) <input id="invite" type="password" autocomplete="off" maxlength="43"></label></p><button id="sign">Sign in</button> <button id="out">Sign out</button><script src="/auth.js"></script>',
       ),
   );
   app.get("/auth.js", async (_, reply) =>

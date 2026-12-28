@@ -16,7 +16,14 @@ export async function browser(
   document.getElementById("sign").onclick = async () => {
     const state = random(),
       verifier = random();
-    sessionStorage.setItem("pkce", JSON.stringify({ state, verifier }));
+    sessionStorage.setItem(
+      "pkce",
+      JSON.stringify({
+        state,
+        verifier,
+        invitation: document.getElementById("invite").value.trim(),
+      }),
+    );
     const code_challenge = encode(
       new Uint8Array(
         await crypto.subtle.digest(
@@ -71,14 +78,34 @@ export async function browser(
       }),
     });
     if (!response.ok) throw Error();
-    const { access_token } = await response.json();
+    const { access_token, id_token } = await response.json();
+    if (stored.invitation) {
+      const accepted = await fetch(apiOrigin + "/api/v1/members/accept", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + access_token,
+        },
+        body: JSON.stringify({ code: stored.invitation, idToken: id_token }),
+      });
+      if (!accepted.ok) {
+        status.textContent =
+          "Invitation could not be accepted. Check the verified email and code. If already joined, sign in without a code.";
+        return;
+      }
+      sessionStorage.setItem(
+        "classroom.institute",
+        (await accepted.json()).institute,
+      );
+    }
     const result = await fetch(apiOrigin + "/api/v1/me/institutes", {
       headers: { Authorization: "Bearer " + access_token },
     });
     if (!result.ok) throw Error();
     const institutes = await result.json();
     if (!institutes.length) {
-      status.textContent = "No active institutes";
+      status.textContent =
+        "No active institutes. Enter an invitation code and sign in again or contact your administrator.";
       return;
     }
     sessionStorage.setItem("classroom.access", access_token);

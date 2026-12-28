@@ -346,6 +346,7 @@ window.AttendanceStore = (() => {
     previewMigration: (body) => request("/migrations/preview", "POST", body),
     commitMigration: (body) =>
       write(() => request("/migrations", "POST", body)),
+    invite: (email) => write(() => request("/members/invite", "POST", { email })),
     devices: () => request("/kiosks"),
     register: (label) => write(() => request("/kiosks", "POST", { label })),
     revoke: (id) => write(() => request("/kiosks/" + id, "DELETE")),
