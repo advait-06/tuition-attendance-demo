@@ -92,6 +92,7 @@
       await check();
       if (run !== ticket) return;
       result("Loading camera", "Please wait…");
+      const checkedAt = Date.now();
       await capture.start();
       if (run !== ticket) return;
       el("start").disabled = false;
@@ -100,7 +101,7 @@
       el("hint").textContent = "One person at a time";
       let armed = true,
         gone = 0,
-        verified = Date.now();
+        verified = checkedAt;
       while (run === ticket) {
         if (Date.now() - verified > 5000) {
           await check();
@@ -121,11 +122,14 @@
           else if (armed) {
             armed = false;
             el("hint").textContent = "Checking…";
+            const scanStarted = Date.now();
             const scan = await send("scan", {
               descriptor: faces[0],
               idempotencyKey: crypto.randomUUID(),
             });
             if (ticket !== run) return;
+            // A successful scan also checked the device and camera settings.
+            verified = scanStarted;
             if (scan.status === "recorded")
               result(
                 scan.name,

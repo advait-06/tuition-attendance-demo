@@ -146,7 +146,7 @@ export function api(db: Pool, identity: Identity) {
   app.get(base + "/kiosks/me", async (req) => {
     const device = (
       await db.query(
-        "SELECT *, tuition.camera_ready($1) AS ready FROM tuition.device_info($1)",
+        "SELECT * FROM tuition.kiosk_status($1)",
         [hash(bearer(req))],
       )
     ).rows[0];
@@ -207,7 +207,8 @@ export function api(db: Pool, identity: Identity) {
       },
     });
   }
-  route("GET", "/me", async ({ actor, tenant, admin }) => ({
+  route("GET", "/me", async ({ actor, tenant, admin, c }) => ({
+    syncKey: (await c.query("SELECT tuition.sync_key() AS key")).rows[0].key,
     userId: actor,
     instituteId: tenant,
     role: admin ? "admin" : "teacher",

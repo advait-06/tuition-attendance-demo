@@ -196,6 +196,8 @@ window.AttendanceStore = (() => {
       settings,
     );
   }
+  let lastSyncKey,
+    lastFullSync = 0;
   async function refresh(poll = false) {
     if (busy || !refreshPage) return;
     const seq = ++revision;
@@ -215,17 +217,30 @@ window.AttendanceStore = (() => {
         return;
       }
       const dashboard = !!document.getElementById("daily");
-      const [who, settings, students, plans, alerts] = await Promise.all([
-        request("/me"),
+      // Read before the data so concurrent commits cause another refresh.
+      const who = await request("/me");
+      if (seq !== revision) return;
+      if (who.role !== member.role || who.instituteId !== member.instituteId) {
+        location.reload();
+        return;
+      }
+      const unchanged = who.syncKey && who.syncKey === lastSyncKey;
+      if (
+        poll === true &&
+        ready &&
+        !blocked &&
+        unchanged &&
+        performance.now() - lastFullSync < 300000
+      ) {
+        message("Synced · " + new Date().toLocaleTimeString());
+        return;
+      }
+      const [settings, students, plans, alerts] = await Promise.all([
         request("/settings"),
         pages("/students"),
         dashboard ? request("/planned-absences") : [],
         dashboard ? request("/alerts/absences") : [],
       ]);
-      if (who.role !== member.role) {
-        location.reload();
-        return;
-      }
       const chosen = document.getElementById("day");
       const date =
         chosen && chosen.dataset.manual === "yes" && chosen.value
@@ -262,6 +277,8 @@ window.AttendanceStore = (() => {
           email: settings.contactEmail || "",
         },
       });
+      lastSyncKey = who.syncKey;
+      lastFullSync = performance.now();
       ready = true;
       blocked = false;
       lock(false);
@@ -346,7 +363,8 @@ window.AttendanceStore = (() => {
     previewMigration: (body) => request("/migrations/preview", "POST", body),
     commitMigration: (body) =>
       write(() => request("/migrations", "POST", body)),
-    invite: (email) => write(() => request("/members/invite", "POST", { email })),
+    invite: (email) =>
+      write(() => request("/members/invite", "POST", { email })),
     devices: () => request("/kiosks"),
     register: (label) => write(() => request("/kiosks", "POST", { label })),
     revoke: (id) => write(() => request("/kiosks/" + id, "DELETE")),

@@ -5,3 +5,6 @@ backend/dist/
 !.env.example
 infrastructure/cdk.out*/
 infrastructure/.assets/
+*.tbackup
+*.tbackup.partial
+*.backup-key

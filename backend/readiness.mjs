@@ -1,4 +1,8 @@
 // Standalone rehearsal. Uses only a fresh loopback-only Docker container.
+import { backup, unseal } from "./backup.mjs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -189,25 +193,54 @@ try {
   const before = await snapshot(source);
   const run = (...args) => docker("exec", id, ...args);
   let t = performance.now();
-  run("pg_dump", "-U", "postgres", "-Fc", "-f", "/tmp/db.dump", "tuition");
-  console.log(
-    "dump ms",
-    Math.round(performance.now() - t),
-    run("wc", "-c", "/tmp/db.dump"),
-  );
-  await call(user, face, undefined, "DELETE");
-  await call(user, "/kiosks/" + kiosk.id, undefined, "DELETE");
-  t = performance.now();
-  run("createdb", "-U", "postgres", "-O", "tuition_owner", "restored");
-  run(
-    "pg_restore",
-    "-U",
-    "postgres",
-    "--single-transaction",
-    "-d",
-    "restored",
-    "/tmp/db.dump",
-  );
+  const scratch = mkdtempSync(join(tmpdir(), "tuition-test-"));
+  try {
+    const key = randomBytes(32);
+    const file = backup(
+      ["exec", id, "pg_dump", "-U", "postgres", "-Fc", "tuition"],
+      key,
+      scratch,
+    );
+    assert.throws(() => unseal(file, randomBytes(32)), /authentication failed/);
+    const modified = readFileSync(file);
+    modified[30] ^= 1;
+    writeFileSync(file + ".corrupt", modified);
+    assert.throws(
+      () => unseal(file + ".corrupt", key),
+      /authentication failed/,
+    );
+    console.log(
+      "Encrypted archive and authentication checks passed",
+      modified.length,
+    );
+    await call(user, face, undefined, "DELETE");
+    await call(user, "/kiosks/" + kiosk.id, undefined, "DELETE");
+    t = performance.now();
+    run("createdb", "-U", "postgres", "-O", "tuition_owner", "restored");
+    const input = unseal(file, key);
+    try {
+      execFileSync(
+        "docker",
+        [
+          "exec",
+          "-i",
+          id,
+          "pg_restore",
+          "-U",
+          "postgres",
+          "--single-transaction",
+          "-d",
+          "restored",
+        ],
+        { input },
+      );
+    } finally {
+      input.fill(0);
+      key.fill(0);
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
   console.log("restore ms", Math.round(performance.now() - t));
   copy = adminPool("restored");
   assert.ok((await snapshot(copy)) === before, "restored table mismatch");
@@ -275,6 +308,43 @@ try {
     }
   }
   console.log("overflow", overflow);
+  await page.goto(origin + "/index.html");
+  await synced();
+  const paths = [];
+  const count = (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith("/api/v1/")) paths.push(path);
+  };
+  page.on("request", count);
+  const poll = () => page.evaluate(() => AttendanceStore.refresh(true));
+  await poll();
+  assert.deepEqual(paths, ["/api/v1/me"]);
+  paths.length = 0;
+  await call(admins[1], "/students", {
+    name: "Other institute",
+    cls: "Science",
+  });
+  await poll();
+  assert.deepEqual(paths, ["/api/v1/me"]);
+  paths.length = 0;
+  await call(user, "/students", { name: "Changed roster", cls: "Science" });
+  await poll();
+  assert.equal(paths.length, 4);
+  assert.ok(paths.includes("/api/v1/students"));
+  await page.goto(origin + "/admin.html");
+  await synced();
+  paths.length = 0;
+  await poll();
+  assert.deepEqual(paths, ["/api/v1/me"]);
+  paths.length = 0;
+  await call(user, "/students", { name: "Admin change", cls: "English" });
+  await poll();
+  assert.equal(paths.length, 6);
+  assert.ok(paths.includes("/api/v1/students"));
+  page.off("request", count);
+  console.log(
+    "Dashboard idle, independent institute and changed roster checks passed",
+  );
   await page.goto(origin + "/index.html");
   await synced();
   let lost = false;
