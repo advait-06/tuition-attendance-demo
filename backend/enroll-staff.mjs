@@ -1,6 +1,6 @@
 // Owner-operated enrollment. Verify mailbox ownership and identity before issuing.
 // Owner connection on stdin only. Secrets go into distinct operator-only files.
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { Pool } from "pg";
@@ -10,8 +10,9 @@ import { connection } from "./dist/src/neon.js";
 import { enrollment } from "./dist/src/staff.js";
 process.umask(0o077);
 async function issue() {
-  const [folder, action, mail, school, displayName] = process.argv.slice(2);
-  const email = z.email().max(254).parse(mail).toLowerCase();
+  let [folder, action, mail, school, displayName] = process.argv.slice(2);
+  const email =
+    action === "invite" ? "" : z.email().max(254).parse(mail).toLowerCase();
   const env = process.env.CLASSROOM_ENV || "preview";
   if (!["production", "preview"].includes(env)) throw Error();
   const config = JSON.parse(privateFile(join(folder, env + ".json")));
@@ -33,6 +34,33 @@ async function issue() {
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
+    if (action === "invite") {
+      const code = randomBytes(32).toString("base64url"),
+        id = randomUUID();
+      await c.query(
+        "INSERT INTO tuition.setup_requests(id,digest,expires) VALUES($1,$2,now()+interval '7 days')",
+        [id, createHash("sha256").update(code).digest("hex")],
+      );
+      writeFileSync(join(folder, "setup-" + id + ".txt"), code, {
+        mode: 0o600,
+        flag: "wx",
+      });
+      await c.query("COMMIT");
+      console.log("Request ID", id);
+      return;
+    }
+    if (action === "approve") {
+      const request = (
+        await c.query(
+          "DELETE FROM tuition.setup_requests WHERE id=$1 AND email=$2 AND submitted IS NOT NULL AND expires>now() RETURNING institute,administrator",
+          [z.uuid().parse(school), email],
+        )
+      ).rows[0];
+      if (!request) throw Error();
+      school = request.institute;
+      displayName = request.administrator;
+      action = "admin";
+    }
     const prior = (
       await c.query(
         "SELECT subject FROM tuition.staff_auth WHERE email=$1 FOR UPDATE",

@@ -7,7 +7,19 @@ export const staffPage = `<!doctype html><html lang="en"><meta charset="utf-8"><
 <details><summary>First sign-in or teacher invitation</summary><p>For a new account, choose a password of at least 15 characters above. Add your setup key to your authenticator app and enter the activation code below.</p>
 <label>Activation code<input id="activation" type="password" autocomplete="off" maxlength="43"></label>
 <label>Teacher invitation<input id="invite" type="password" autocomplete="off" maxlength="43"></label></details>
-<button>Sign in</button></form><p role="status"></p><p>For enrollment or a lost authenticator, contact your administrator.</p></main><script src="/auth.js"></script></html>`;
+<button>Sign in</button></form><p role="status"></p><p>For enrollment or a lost authenticator, contact your administrator.</p><hr><details id="newInstitute"><summary>Set up a new institute</summary>
+<p>Use the private setup code from your service provider. Your details will be reviewed before access is granted. Do not enter any student names or biometric data.</p>
+<form id="setup" method="post">
+<label>Institute setup code<input id="ticket" required type="password" autocomplete="off" minlength="43" maxlength="43"></label>
+<label>Institute name<input id="school" required maxlength="100" autocomplete="organization"></label>
+<label>Administrator name<input id="person" required maxlength="100" autocomplete="name"></label>
+<label>Administrator email<input id="contact" required type="email" maxlength="254" autocomplete="email"></label>
+<p>Optional details for capacity planning</p>
+<label>Approximate student count<input id="students" type="number" min="1" max="1000000"></label>
+<label>Daily operating hours<input id="hours" type="number" min="0.25" max="24" step="0.25"></label>
+<label>Number of kiosks<input id="kiosks" type="number" min="0" max="10000"></label>
+<button>Submit for review</button></form><p id="setupResult" aria-live="polite"></p></details>
+</main><script src="/auth.js"></script></html>`;
 export async function staffBrowser() {
   let client;
   const get = (id) => document.getElementById(id),
@@ -37,6 +49,49 @@ export async function staffBrowser() {
       return;
     }
   }
+  const setup = get("setup"),
+    feedback = get("setupResult");
+  const registration = location.hash === "#setup";
+  if (registration) {
+    get("newInstitute").open = true;
+    get("newInstitute").scrollIntoView();
+  }
+  setup.onsubmit = async (event) => {
+    event.preventDefault();
+    const send = setup.querySelector("button");
+    send.disabled = true;
+    feedback.textContent = "Submitting…";
+    const number = (id) =>
+      get(id).value === "" ? undefined : get(id).valueAsNumber;
+    try {
+      const result = await post("/api/staff/setup", {
+        ticket: get("ticket").value.trim(),
+        school: get("school").value.trim(),
+        person: get("person").value.trim(),
+        email: get("contact").value.trim(),
+        students: number("students"),
+        hours: number("hours"),
+        kiosks: number("kiosks"),
+      });
+      if (result.status === 202) {
+        setup.reset();
+        setup.hidden = true;
+        feedback.textContent =
+          "Submitted for verification. Your provider will contact you separately to finish enrollment.";
+      } else {
+        feedback.textContent =
+          result.status === 409
+            ? "This setup code is unavailable or already used. Contact your provider."
+            : "Check your details and try again.";
+      }
+    } catch {
+      feedback.textContent =
+        "Submission unconfirmed. Contact your provider before retrying.";
+    } finally {
+      send.disabled = false;
+      get("ticket").value = "";
+    }
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     button.disabled = true;

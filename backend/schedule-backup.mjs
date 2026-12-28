@@ -9,10 +9,10 @@ import {
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-const [folder, dest] = process.argv.slice(2).map((p) => realpathSync(p));
+const [folder, dest, drive] = process.argv.slice(2).map((p) => realpathSync(p));
 const job = join(folder, "daily");
 mkdirSync(job, { mode: 0o700, recursive: true });
-for (const file of ["backup.mjs", "daily-backup.mjs"]) {
+for (const file of ["backup.mjs", "daily-backup.mjs", "drive-copy.mjs"]) {
   const target = join(job, file);
   copyFileSync(fileURLToPath(new URL(file, import.meta.url)), target);
   chmodSync(target, 0o600);
@@ -24,6 +24,7 @@ const label =
 const esc = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const args = [process.execPath, join(job, "daily-backup.mjs"), folder, dest];
+if (drive) args.push(drive);
 const plist = join(job, label + ".plist");
 writeFileSync(
   plist,

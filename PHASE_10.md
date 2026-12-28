@@ -23,7 +23,7 @@ Production requires the exact origin binding in tuition.deployment. Each environ
 
 ## Production archive operations
 
-The Mac job com.classroom.neon-production-backup is separate from the preview job. It checks at login and 07:15, 13:15 and 19:15 local time. At most one successful snapshot is kept per UTC date. It needs Docker Desktop, the operator's logged-in Mac and connectivity. The keys/daily directory has backup.log and error.log. Check archive freshness daily and before cutover. No automated deletion is configured.
+The Mac job com.classroom.neon-production-backup is separate from the preview job. It checks at login and 07:15, 13:15 and 19:15 local time. The scheduler reuses the latest verified snapshot each UTC day. Use --fresh for an additional manual snapshot. It needs Docker Desktop, the operator's logged-in Mac and connectivity. The keys/daily directory has backup.log and error.log. Check archive freshness daily and before cutover. No automated deletion is configured.
 
 From the repository root on the operator Mac, test the latest archive offline.
 
@@ -34,3 +34,13 @@ node backend/restore-check.mjs "$base/keys/archive.backup-key" "$archive"
 ```
 
 Local archives and keys on one machine share the same loss risk. The daily job is not a substitute for off-device protection.
+
+The production job copies authenticated .tbackup files to the private Google Drive desktop folder and checks the copied bytes. Check the online listing separately and monitor free space. A local copy alone cannot confirm sync. Keep archive.backup-key and production.json in a separate secure recovery vault outside Drive and Git. Test recovery on another device before accepting real records.
+
+## Administrator setup
+
+Use the matching private key directory and supply the matching Neon owner connection through protected stdin. Run from backend after building. Set CLASSROOM_ENV=production only for production.
+
+- Run `node enroll-staff.mjs "$keys" invite` and deliver the private setup file securely. The administrator opens /login#setup and enters their details. A ticket allows one submission and expires after seven days.
+- Verify the institute, authority and mailbox independently. Run `node enroll-staff.mjs "$keys" approve "$verifiedEmail" "$requestId"` before expiry. Deliver activation and authenticator information separately. Require MFA and verify sign-in before migration.
+- Review expired requests for removal. After disaster recovery invalidate outstanding setup tickets before reopening access.

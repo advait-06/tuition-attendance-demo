@@ -1,3 +1,4 @@
+import { setupRoutes } from "./setup.js";
 import { productionOrigin } from "./deployment.js";
 import {
   randomBytes,
@@ -155,6 +156,7 @@ export function staff(db: Pool, key: Buffer, origin: string) {
         : "";
     },
     routes(app: FastifyInstance) {
+      setupRoutes(app, db, origin);
       app.get("/login", async (_, r) =>
         r
           .header(

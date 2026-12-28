@@ -1,9 +1,10 @@
+import { replicate } from "./drive-copy.mjs";
 // Run on the operator's machine. No credentials in arguments or container config.
 import { backup, privateFile, unseal } from "./backup.mjs";
 import { execFileSync } from "node:child_process";
 import { statSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-const [folder, dir] = process.argv.slice(2);
+const [folder, dir, drive] = process.argv.slice(2).filter(v => v !== "--fresh");
 for (const path of [folder, dir]) {
   const stat = statSync(path);
   if (!stat.isDirectory() || stat.uid !== process.getuid() || stat.mode & 0o077)
@@ -19,7 +20,7 @@ if (
   !/^[0-9a-f]{64}$/.test(password)
 )
   throw Error("Invalid backup configuration");
-const existing = readdirSync(dir).find(
+const existing = !process.argv.includes("--fresh") && readdirSync(dir).sort().reverse().find(
   (f) => f.startsWith("tuition-" + day + "T") && f.endsWith(".tbackup"),
 );
 const image = "postgres:17-alpine";
@@ -74,6 +75,7 @@ try {
     "staff_auth",
     "face_templates",
     "audit_logs",
+    "setup_requests",
   ]) {
     if (!toc.includes("TABLE DATA tuition " + t + " "))
       throw Error("Missing table " + t);
@@ -81,6 +83,15 @@ try {
   if (toc.includes("TABLE DATA tuition staff_sessions "))
     throw Error("Unexpected session data");
   console.log(new Date().toISOString(), "Verified encrypted archive", file);
+  if (drive) {
+    const count = replicate(dir, drive, file, key);
+    console.log(
+      new Date().toISOString(),
+      "Verified Drive desktop copy",
+      count,
+      "new archives",
+    );
+  }
 } finally {
   data.fill(0);
   key.fill(0);
