@@ -1,0 +1,8 @@
+{
+  "name": "tuition-attendance-demo",
+  "deploy": {
+    "install": "npm ci --ignore-scripts && npm ci --prefix backend --ignore-scripts --include=dev",
+    "build": "npm run build:preview",
+    "output_directory": ".amplify"
+  }
+}

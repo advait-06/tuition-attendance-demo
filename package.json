@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "build:preview": "npm run build --prefix backend && adapter-nodejs build --entrypoint backend/dist/src/prototype.js --route /api --route /login --route /auth.js --route /health --static-dir dist"
+  },
+  "dependencies": {
+    "@aws-amplifygen3/adapter-nodejs": "1.0.1"
   }
 }

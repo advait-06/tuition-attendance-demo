@@ -8,3 +8,5 @@ infrastructure/.assets/
 *.tbackup
 *.tbackup.partial
 *.backup-key
+
+/.amplify/
