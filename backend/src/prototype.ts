@@ -1,10 +1,31 @@
+import { staff } from "./staff.js";
 import Fastify from "fastify";
 import { api } from "./api.js";
 import { cognito } from "./auth.js";
 import { configured, runtimePool } from "./neon.js";
 
 async function start() {
-  if (configured(process.env)) {
+  if (process.env.STAFF_MODE === "totp") {
+    const { FACE_KEY, PREVIEW_KEY, MFA_KEY, NEON_API_PASSWORD } = process.env;
+    const keys = [FACE_KEY, PREVIEW_KEY, MFA_KEY];
+    if (
+      keys.every((k) => k && /^[a-f0-9]{64}$/.test(k)) &&
+      new Set([...keys, NEON_API_PASSWORD]).size === 4
+    ) {
+      const db = await runtimePool();
+      await db.query("SELECT subject FROM tuition.staff_auth LIMIT 0");
+      const app = api(
+        db,
+        staff(
+          db,
+          Buffer.from(MFA_KEY!, "hex"),
+          "https://preview-4qpw--tuition-attendance-demo.amplify.app",
+        ),
+      );
+      app.addHook("onClose", async () => db.end());
+      return app;
+    }
+  } else if (configured(process.env)) {
     const db = await runtimePool();
     const app = api(db, cognito());
     app.addHook("onClose", async () => db.end());

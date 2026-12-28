@@ -1,5 +1,8 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 export interface Identity {
+  read?(req: FastifyRequest): string;
+  routes?(app: FastifyInstance): void;
   access(token: string): Promise<string>;
   email(idToken: string, subject: string): Promise<string>;
 }

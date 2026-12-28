@@ -68,13 +68,13 @@ export interface Context {
 type Handler = (ctx: Context) => Promise<unknown>;
 export function api(db: Pool, identity: Identity) {
   const app = Fastify({ bodyLimit: 65536, exposeHeadRoutes: false });
-  login(app);
   app.addHook("onRequest", async (_, r) => {
     r.header("Cache-Control", "no-store").header(
       "X-Content-Type-Options",
       "nosniff",
     );
   });
+  (identity.routes || login)(app);
   app.setErrorHandler(
     (err: Error & { code?: string; statusCode?: number }, _, res) => {
       if (err instanceof Problem)
@@ -103,7 +103,8 @@ export function api(db: Pool, identity: Identity) {
     return token;
   }
   async function subject(req: FastifyRequest) {
-    const token = bearer(req);
+    const token = identity.read ? identity.read(req) : bearer(req);
+    need(token, 401, "Sign in required");
     return identity.access(token).catch(() => {
       throw new Problem(401, "Invalid access token");
     });
@@ -118,9 +119,11 @@ export function api(db: Pool, identity: Identity) {
     const { code, idToken } = z
       .strictObject({ code: bodyCode, idToken: z.string().max(16000) })
       .parse(req.body);
-    const email = await identity.email(idToken, sub).catch(() => {
-      throw new Problem(403, "Verified email required");
-    });
+    const email = await identity
+      .email(identity.read ? identity.read(req) : idToken, sub)
+      .catch(() => {
+        throw new Problem(403, "Verified email required");
+      });
     const { institute } = (
       await db.query("SELECT tuition.accept_invitation($1,$2,$3) institute", [
         sub,
@@ -145,10 +148,9 @@ export function api(db: Pool, identity: Identity) {
   });
   app.get(base + "/kiosks/me", async (req) => {
     const device = (
-      await db.query(
-        "SELECT * FROM tuition.kiosk_status($1)",
-        [hash(bearer(req))],
-      )
+      await db.query("SELECT * FROM tuition.kiosk_status($1)", [
+        hash(bearer(req)),
+      ])
     ).rows[0];
     need(device, 401, "Device unavailable");
     return device;

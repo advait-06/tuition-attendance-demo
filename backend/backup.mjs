@@ -21,8 +21,9 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 const magic = Buffer.from("TUITION1");
 const cap = 128 * 1024 * 1024;
-export function backup(args, key, dir) {
+export function backup(args, key, dir, input) {
   const dump = spawnSync("docker", args, {
+    input,
     maxBuffer: cap,
     timeout: 120000,
     cwd: dirname(fileURLToPath(import.meta.url)),
@@ -90,25 +91,29 @@ export function unseal(path, key) {
     closeSync(fd);
   }
 }
-if (import.meta.main) {
-  const [action, keyPath, target] = process.argv.slice(2);
-  if (!["save", "verify"].includes(action) || !target)
-    throw Error("Use save KEY_FILE DIRECTORY or verify KEY_FILE ARCHIVE");
+export function privateFile(keyPath, size) {
   const fd = openSync(keyPath, constants.O_RDONLY | constants.O_NOFOLLOW);
   let key;
   try {
     const stat = fstatSync(fd);
     if (
       !stat.isFile() ||
-      stat.size !== 32 ||
+      (size ? stat.size !== size : stat.size > 4096) ||
       stat.mode & 0o077 ||
       stat.uid !== process.getuid()
     )
-      throw Error("Expected private 32-byte key file owned by operator");
+      throw Error("Expected private configuration file owned by operator");
     key = readFileSync(fd);
   } finally {
     closeSync(fd);
   }
+  return key;
+}
+if (import.meta.main) {
+  const [action, keyPath, target] = process.argv.slice(2);
+  if (!["save", "verify"].includes(action) || !target)
+    throw Error("Use save KEY_FILE DIRECTORY or verify KEY_FILE ARCHIVE");
+  const key = privateFile(keyPath, 32);
   try {
     const path =
       action === "save"
