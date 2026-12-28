@@ -9,8 +9,15 @@ import { migrate } from "./dist/src/schema.js";
 import { connection, runtimePool } from "./dist/src/neon.js";
 import { privateFile } from "./backup.mjs";
 process.umask(0o077);
-const [task, folder] = process.argv.slice(2);
-const file = join(folder, "preview.json"),
+const [task, folder, environment = "preview"] = process.argv.slice(2);
+if (
+  !["preview", "production"].includes(environment) ||
+  !["init", "verify", "publish"].includes(task)
+)
+  throw Error("Check environment and action");
+const prod = environment === "production";
+const staffMode = prod ? "totp-production" : "totp";
+const file = join(folder, environment + ".json"),
   reader = join(folder, "reader.json");
 const random = () => randomBytes(32).toString("hex");
 async function run() {
@@ -32,12 +39,15 @@ async function run() {
         FACE_KEY: random(),
         PREVIEW_KEY: random(),
         MFA_KEY: random(),
-        STAFF_MODE: "totp",
+        STAFF_MODE: staffMode,
       };
       writeFileSync(file, JSON.stringify(config), { flag: "wx", mode: 0o600 });
     }
     const config = JSON.parse(privateFile(file));
-    if (config.NEON_HOST !== url.hostname) throw Error();
+    if (config.STAFF_MODE !== staffMode || config.NEON_HOST !== url.hostname)
+      throw Error();
+    if (!existsSync(reader) && existsSync(join(folder, "archive.backup-key")))
+      throw Error("Missing reader configuration");
     if (!existsSync(reader))
       writeFileSync(
         reader,
@@ -53,18 +63,28 @@ async function run() {
     };
     const pool = new Pool(options);
     try {
-      if (
-        !(
-          await pool.query(
-            "SELECT to_regnamespace('tuition') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_roles WHERE rolname='tuition_api') AS expected",
-          )
-        ).rows[0].expected
-      )
-        throw Error();
+      const current = (
+        await pool.query(
+          "SELECT to_regnamespace('tuition') IS NOT NULL AS present, to_regclass('tuition.deployment') IS NOT NULL AS production",
+        )
+      ).rows[0];
+      if (prod && current.present && !current.production)
+        throw Error("Refusing unbound database");
+      if (!prod && (current.production || !current.present))
+        throw Error("Wrong preview database");
       await migrate(new Pool(options), config.NEON_API_PASSWORD);
       const c = await pool.connect();
       try {
         await c.query("BEGIN");
+        if (prod) {
+          await c.query(
+            "CREATE TABLE IF NOT EXISTS tuition.deployment(origin text PRIMARY KEY)",
+          );
+          await c.query(
+            "INSERT INTO tuition.deployment VALUES ('https://tuition-attendance-demo.amplify.app') ON CONFLICT DO NOTHING",
+          );
+          await c.query("GRANT SELECT ON tuition.deployment TO tuition_api");
+        }
         if (
           !(
             await c.query(
@@ -99,9 +119,19 @@ async function run() {
       });
   }
   const config = JSON.parse(privateFile(file));
+  if (config.STAFF_MODE !== staffMode) throw Error("Wrong mode");
   Object.assign(process.env, config);
   const db = await runtimePool();
   try {
+    if (
+      prod &&
+      (
+        await db.query("SELECT 1 FROM tuition.deployment WHERE origin=$1", [
+          "https://tuition-attendance-demo.amplify.app",
+        ])
+      ).rowCount !== 1
+    )
+      throw Error("Invalid production binding");
     await db.query("SELECT subject FROM tuition.staff_auth LIMIT 0");
     console.log("Restricted runtime and schema verified");
   } finally {
@@ -113,7 +143,7 @@ async function run() {
         "--app",
         "tuition-attendance-demo",
         "--env",
-        "preview",
+        environment,
         "--region",
         "eu-north-1",
       ];
@@ -122,7 +152,11 @@ async function run() {
     });
     if (
       state.status !== 0 ||
-      !/^\s*Git branches:\s+phase-9d-preview\s*$/m.test(state.stdout) ||
+      !(
+        prod
+          ? /^\s*Git branches:\s+main\s*$/m
+          : /^\s*Git branches:\s+phase-9d-preview\s*$/m
+      ).test(state.stdout) ||
       !/Deploy on PR:\s+Disabled/.test(state.stdout) ||
       !/Deploy on fork PR:\s+Disabled/.test(state.stdout)
     )

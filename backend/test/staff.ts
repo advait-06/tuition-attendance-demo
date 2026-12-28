@@ -1,3 +1,8 @@
+import {
+  staffOrigin,
+  previewOrigin,
+  productionOrigin,
+} from "../src/deployment.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -97,5 +102,34 @@ test("staff activation, mandatory TOTP, session binding, revocation and throttli
     await server.close();
     await db.end();
     await owner.end();
+  }
+});
+
+test("production and preview have separate exact origins", async () => {
+  assert.equal(staffOrigin("totp"), previewOrigin);
+  assert.equal(staffOrigin("totp-production"), productionOrigin);
+  assert.throws(() => staffOrigin("other"));
+  const db = pool();
+  const app = api(db, staff(db, randomBytes(32), productionOrigin));
+  try {
+    const page = await app.inject("/login");
+    assert.doesNotMatch(page.body, /Preview/);
+    assert.match(page.body, /Authenticator code/);
+    for (const origin of [previewOrigin, productionOrigin + ".example.test"]) {
+      assert.equal(
+        (
+          await app.inject({
+            method: "POST",
+            url: "/api/staff/login",
+            headers: { origin },
+            payload: {},
+          })
+        ).statusCode,
+        403,
+      );
+    }
+  } finally {
+    await app.close();
+    await db.end();
   }
 });

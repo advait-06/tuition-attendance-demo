@@ -17,7 +17,10 @@ for (const file of ["backup.mjs", "daily-backup.mjs"]) {
   copyFileSync(fileURLToPath(new URL(file, import.meta.url)), target);
   chmodSync(target, 0o600);
 }
-const label = "com.classroom.neon-preview-backup";
+const label =
+  process.env.CLASSROOM_ENV === "production"
+    ? "com.classroom.neon-production-backup"
+    : "com.classroom.neon-preview-backup";
 const esc = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const args = [process.execPath, join(job, "daily-backup.mjs"), folder, dest];

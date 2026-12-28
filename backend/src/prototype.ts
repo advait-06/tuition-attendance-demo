@@ -1,3 +1,4 @@
+import { staffOrigin, productionOrigin } from "./deployment.js";
 import { staff } from "./staff.js";
 import Fastify from "fastify";
 import { api } from "./api.js";
@@ -5,7 +6,8 @@ import { cognito } from "./auth.js";
 import { configured, runtimePool } from "./neon.js";
 
 async function start() {
-  if (process.env.STAFF_MODE === "totp") {
+  const origin = staffOrigin(process.env.STAFF_MODE);
+  if (origin) {
     const { FACE_KEY, PREVIEW_KEY, MFA_KEY, NEON_API_PASSWORD } = process.env;
     const keys = [FACE_KEY, PREVIEW_KEY, MFA_KEY];
     if (
@@ -14,14 +16,14 @@ async function start() {
     ) {
       const db = await runtimePool();
       await db.query("SELECT subject FROM tuition.staff_auth LIMIT 0");
-      const app = api(
-        db,
-        staff(
-          db,
-          Buffer.from(MFA_KEY!, "hex"),
-          "https://preview-4qpw--tuition-attendance-demo.amplify.app",
-        ),
-      );
+      if (origin === productionOrigin) {
+        const binding = await db.query(
+          "SELECT 1 FROM tuition.deployment WHERE origin=$1",
+          [origin],
+        );
+        if (binding.rowCount !== 1) throw Error("Production binding missing");
+      }
+      const app = api(db, staff(db, Buffer.from(MFA_KEY!, "hex"), origin));
       app.addHook("onClose", async () => db.end());
       return app;
     }

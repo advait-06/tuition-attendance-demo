@@ -1,3 +1,4 @@
+import { productionOrigin } from "./deployment.js";
 import {
   randomBytes,
   createHash,
@@ -162,7 +163,11 @@ export function staff(db: Pool, key: Buffer, origin: string) {
           )
           .header("Referrer-Policy", "no-referrer")
           .type("text/html; charset=utf-8")
-          .send(staffPage),
+          .send(
+            origin === productionOrigin
+              ? staffPage.replace("Classroom · Preview", "Classroom")
+              : staffPage,
+          ),
       );
       app.get("/auth.js", async (_, r) =>
         r.type("text/javascript").send("(" + staffBrowser.toString() + ")()"),

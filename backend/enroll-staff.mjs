@@ -10,9 +10,13 @@ import { connection } from "./dist/src/neon.js";
 import { enrollment } from "./dist/src/staff.js";
 process.umask(0o077);
 async function issue() {
-  const [folder, action, mail, school] = process.argv.slice(2);
+  const [folder, action, mail, school, displayName] = process.argv.slice(2);
   const email = z.email().max(254).parse(mail).toLowerCase();
-  const config = JSON.parse(privateFile(join(folder, "preview.json")));
+  const env = process.env.CLASSROOM_ENV || "preview";
+  if (!["production", "preview"].includes(env)) throw Error();
+  const config = JSON.parse(privateFile(join(folder, env + ".json")));
+  if (config.STAFF_MODE !== (env === "production" ? "totp-production" : "totp"))
+    throw Error();
   const url = new URL(readFileSync(0, "utf8").trim());
   if (
     url.hostname.replace("-pooler.", ".") !== config.NEON_HOST ||
@@ -73,7 +77,12 @@ async function issue() {
         await c.query("INSERT INTO tuition.users VALUES($1,$2,$3)", [
           user,
           subject,
-          email,
+          z
+            .string()
+            .trim()
+            .min(1)
+            .max(100)
+            .parse(displayName || email),
         ]);
         await c.query("INSERT INTO tuition.institutes(id,name) VALUES($1,$2)", [
           id,
