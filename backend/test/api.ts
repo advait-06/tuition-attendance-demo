@@ -160,6 +160,52 @@ test("authenticated HTTP API", async (t) => {
           (await call("GET", "/attendance/" + win.recordId + "/events")).length,
           2,
         );
+        const edit = "/attendance/" + win.recordId + "/times";
+        await call(
+          "PATCH",
+          "/settings",
+          { lateAfter: "00:00", scheduledExit: "20:45" },
+          y,
+          403,
+        );
+        await call("PATCH", "/settings", { scheduledExit: "24:00" }, x, 400);
+        await call("PATCH", "/settings", {
+          lateAfter: "00:00",
+          scheduledExit: "20:45",
+        });
+        assert.equal(
+          (await call("GET", "/settings")).scheduledExit,
+          "20:45:00",
+        );
+        const original = (await call("GET", "/attendance/today"))[0].events;
+        const changes = original.map((e: any) => ({
+          id: e.id,
+          expected: e.at,
+          time: "00:00",
+        }));
+        await call("PATCH", edit, { changes }, y, 403);
+        await call(
+          "PATCH",
+          edit,
+          { changes: [changes[0], { ...changes[1], id: uuid() }] },
+          x,
+          404,
+        );
+        await call("PATCH", edit, { changes });
+        await call("PATCH", edit, { changes }, x, 409);
+        const updated = (await call("GET", "/reports"))[0];
+        assert.equal(updated.status, "Present");
+        assert.equal(updated.events[0].at.slice(11, 16), "00:00");
+        assert.equal(updated.lastCheckOut.slice(11, 16), "00:00");
+        assert.equal(
+          (
+            await owner.query(
+              "SELECT occurred_at FROM tuition.attendance_events WHERE id=$1",
+              [win.id],
+            )
+          ).rows[0].occurred_at.toISOString(),
+          win.at,
+        );
         const correction = { status: "Late", reason: "Confirmed" };
         await call(
           "POST",

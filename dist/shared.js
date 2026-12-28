@@ -270,6 +270,7 @@ window.AttendanceStore = (() => {
         students,
         records,
         settings,
+        canEditTimes: member.role === "admin",
         plannedAbsences: plans,
         alerts,
         admin: {
@@ -376,6 +377,7 @@ window.AttendanceStore = (() => {
           details,
         ),
       ),
+    correctTimes: (id,changes) => write(() => request("/attendance/"+id+"/times","PATCH",{changes})),
     saveSettings: (s) => write(() => request("/settings", "PATCH", s)),
     addPlannedAbsence: (item) =>
       write(() => request("/planned-absences", "POST", item)),

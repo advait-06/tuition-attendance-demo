@@ -23,6 +23,10 @@ const settings = z
     faceMatchingEnabled: z.boolean(),
     timezone: text,
     lateAfter: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    scheduledExit: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .nullable(),
     absenceThreshold: z.int().min(1).max(366),
     checkoutRequired: z.boolean(),
     classDays: z
@@ -413,7 +417,7 @@ export function api(db: Pool, identity: Identity) {
         [tenant],
       );
       await c.query(
-        "UPDATE tuition.institute_settings SET timezone=coalesce($1,timezone),late_after=coalesce($2,late_after),absence_threshold=coalesce($3,absence_threshold),checkout_required=coalesce($4,checkout_required),class_days=coalesce($5,class_days),contact_name=coalesce($6,contact_name),contact_email=coalesce($7,contact_email),face_matching_enabled=coalesce($8,face_matching_enabled)",
+        "UPDATE tuition.institute_settings SET scheduled_exit=CASE WHEN $9 THEN $10::time ELSE scheduled_exit END,timezone=coalesce($1,timezone),late_after=coalesce($2,late_after),absence_threshold=coalesce($3,absence_threshold),checkout_required=coalesce($4,checkout_required),class_days=coalesce($5,class_days),contact_name=coalesce($6,contact_name),contact_email=coalesce($7,contact_email),face_matching_enabled=coalesce($8,face_matching_enabled)",
         [
           s.timezone,
           s.lateAfter,
@@ -423,6 +427,8 @@ export function api(db: Pool, identity: Identity) {
           s.contactName,
           s.contactEmail,
           s.faceMatchingEnabled,
+          s.scheduledExit !== undefined,
+          s.scheduledExit,
         ],
       );
       await audit("settings.update");

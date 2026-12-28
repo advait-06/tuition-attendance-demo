@@ -3,11 +3,11 @@ import { need, type Route, type Context } from "./api.js";
 const id = z.uuid(),
   date = z.iso.date();
 const eventFields =
-  'id,record_id AS "recordId",event_type AS type,occurred_at AS at,method,sequence_no AS sequence';
+  'id,record_id AS "recordId",event_type AS type,coalesce(corrected_at,occurred_at) AS at,method,sequence_no AS sequence';
 async function config({ c, admin }: Pick<Context, "c" | "admin">) {
   const row = (
     await c.query(
-      `SELECT face_matching_enabled AS "faceMatchingEnabled",timezone,late_after AS "lateAfter",class_days AS "classDays",absence_threshold AS "absenceThreshold",checkout_required AS "checkoutRequired"${admin ? ',contact_email AS "contactEmail",contact_name AS "contactName"' : ""} FROM tuition.institute_settings`,
+      `SELECT face_matching_enabled AS "faceMatchingEnabled",timezone,late_after AS "lateAfter",scheduled_exit AS "scheduledExit",class_days AS "classDays",absence_threshold AS "absenceThreshold",checkout_required AS "checkoutRequired"${admin ? ',contact_email AS "contactEmail",contact_name AS "contactName"' : ""} FROM tuition.institute_settings`,
     )
   ).rows[0];
   return (
@@ -15,6 +15,7 @@ async function config({ c, admin }: Pick<Context, "c" | "admin">) {
       faceMatchingEnabled: false,
       timezone: "Asia/Kolkata",
       lateAfter: "16:15:00",
+      scheduledExit: null,
       classDays: [1, 2, 3, 4, 5, 6],
       absenceThreshold: 3,
       checkoutRequired: false,
@@ -80,6 +81,93 @@ export function attendance(route: Route) {
     },
     true,
   );
+  route(
+    "PATCH",
+    "/attendance/:id/times",
+    async (ctx) => {
+      const { c, req, audit } = ctx;
+      const record = z.object({ id }).parse(req.params).id;
+      const { changes } = z
+        .strictObject({
+          changes: z
+            .array(
+              z.strictObject({
+                id,
+                expected: z.iso.datetime({ offset: true }),
+                time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+              }),
+            )
+            .min(1)
+            .max(200),
+        })
+        .parse(req.body);
+      const s = await config(ctx);
+      const row = (
+        await c.query(
+          "SELECT attendance_date::text AS day FROM tuition.attendance_records WHERE id=$1 FOR UPDATE",
+          [record],
+        )
+      ).rows[0];
+      need(row);
+      const events = (
+        await c.query(
+          "SELECT id,event_type,coalesce(corrected_at,occurred_at) AS at FROM tuition.attendance_events WHERE record_id=$1 ORDER BY sequence_no",
+          [record],
+        )
+      ).rows;
+      for (const change of changes) {
+        const event = events.find((e) => e.id === change.id);
+        need(event);
+        need(
+          event.at.getTime() === Date.parse(change.expected),
+          409,
+          "Attendance changed. Refresh and try again.",
+        );
+        const next = (
+          await c.query(
+            "SELECT t, t <= clock_timestamp() AND to_char(t AT TIME ZONE $3,'YYYY-MM-DD HH24:MI')=$1::text||' '||$2::text AS valid FROM (SELECT ($1::text::date + $2::text::time) AT TIME ZONE $3 AS t) v",
+            [row.day, change.time, s.timezone],
+          )
+        ).rows[0];
+        need(next.valid, 400, "Choose a valid time that is not in the future.");
+        await c.query(
+          "UPDATE tuition.attendance_events SET corrected_at=$2 WHERE id=$1 AND record_id=$3",
+          [change.id, next.t, record],
+        );
+        await audit(
+          "attendance.time." +
+            event.at.toISOString() +
+            "->" +
+            next.t.toISOString(),
+          change.id,
+        );
+        event.at = next.t;
+      }
+      need(
+        events.every((e, i) => !i || events[i - 1].at <= e.at),
+        400,
+        "Keep entry and exit times in order.",
+      );
+      const first = events.find((e) => e.event_type === "checkIn"),
+        last = events.at(-1);
+      need(first);
+      await c.query(
+        `UPDATE tuition.attendance_records SET first_check_in=$2,last_check_out=$3,
+      status=CASE WHEN $4 THEN CASE WHEN ($2::timestamptz AT TIME ZONE $5)::time > $6::time THEN 'Late' ELSE 'Present' END ELSE status END,
+      correction_reason=CASE WHEN $4 THEN NULL ELSE correction_reason END,updated_at=clock_timestamp() WHERE id=$1`,
+        [
+          record,
+          first.at,
+          last.event_type === "checkOut" ? last.at : null,
+          changes.some((e) => e.id === first.id),
+          s.timezone,
+          s.lateAfter,
+        ],
+      );
+      return { ok: true };
+    },
+    true,
+  );
   for (const path of ["/attendance", "/attendance/today", "/reports"])
     route("GET", path, async (ctx) => {
       const { req, c } = ctx;
@@ -104,7 +192,7 @@ export function attendance(route: Route) {
       const rows = (
         await c.query(
           `SELECT r.id,r.student_id AS "studentId",s.name,s.roll_number AS "rollNumber",r.attendance_date::text AS date,r.class_snapshot AS cls,r.status,r.first_check_in AS "firstCheckIn",r.last_check_out AS "lastCheckOut",
-(SELECT json_agg(json_build_object('type',event_type,'at',occurred_at,'method',method,'by',coalesce(actor_label,legacy_actor)) ORDER BY sequence_no) FROM tuition.attendance_events WHERE record_id=r.id) events
+(SELECT json_agg(json_build_object('id',id,'type',event_type,'at',coalesce(corrected_at,occurred_at),'method',method,'by',coalesce(actor_label,legacy_actor)) ORDER BY sequence_no) FROM tuition.attendance_events WHERE record_id=r.id) events
 FROM tuition.attendance_records r JOIN tuition.students s ON s.id=r.student_id AND s.institute_id=r.institute_id
 WHERE ($6 OR attendance_date BETWEEN $1 AND $2) AND ($3::uuid IS NULL OR student_id=$3) ORDER BY attendance_date DESC,r.id LIMIT $4 OFFSET $5`,
           [
