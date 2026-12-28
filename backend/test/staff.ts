@@ -31,6 +31,9 @@ test("staff activation, mandatory TOTP, session binding, revocation and throttli
       "INSERT INTO tuition.staff_auth(subject,email,enrolled_secret,activation,activate_until) VALUES($1,$2,$3,$4,now()+interval '1 day')",
       [subject, email, sealed, activationHash],
     );
+    const page = await server.inject("/login");
+    assert.match(page.body, /<script src="\/auth\.js"><\/script>/);
+    assert.match((await server.inject("/auth.js")).body, /\/api\/staff\/login/);
     const code = otp.generate();
     assert.equal((await post({ email, password, activation })).statusCode, 400);
     assert.equal((await post({ email, password, code })).statusCode, 401);

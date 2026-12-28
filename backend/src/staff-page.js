@@ -7,7 +7,7 @@ export const staffPage = `<!doctype html><html lang="en"><meta charset="utf-8"><
 <details><summary>First sign-in or teacher invitation</summary><p>For a new account, choose a password of at least 15 characters above. Add your setup key to your authenticator app and enter the activation code below.</p>
 <label>Activation code<input id="activation" type="password" autocomplete="off" maxlength="43"></label>
 <label>Teacher invitation<input id="invite" type="password" autocomplete="off" maxlength="43"></label></details>
-<button>Sign in</button></form><p role="status"></p><p>For enrollment or a lost authenticator, contact your administrator.</p></main></html>`;
+<button>Sign in</button></form><p role="status"></p><p>For enrollment or a lost authenticator, contact your administrator.</p></main><script src="/auth.js"></script></html>`;
 export async function staffBrowser() {
   let client;
   const get = (id) => document.getElementById(id),
