@@ -32,3 +32,5 @@ separate temporary server with synthetic users and the local PostgreSQL database
   before replacing the existing site. The legacy GitHub Pages ZIP workflow is separate.
 
 See the [Phase 9A local readiness review](PHASE_9A.md) for the rehearsal, teacher invitations and recovery gates.
+
+See the [Phase 9B Amplify Basic assessment](PHASE_9B.md) for the free-plan limits and workload calculator.
