@@ -1,3 +1,4 @@
+import { ownerRoutes } from "./online-owner.js";
 import { staffOrigin, productionOrigin } from "./deployment.js";
 import { staff } from "./staff.js";
 import Fastify from "fastify";
@@ -24,6 +25,7 @@ async function start() {
         if (binding.rowCount !== 1) throw Error("Production binding missing");
       }
       const app = api(db, staff(db, Buffer.from(MFA_KEY!, "hex"), origin));
+      ownerRoutes(app, Buffer.from(MFA_KEY!, "hex"), origin);
       app.addHook("onClose", async () => db.end());
       return app;
     }

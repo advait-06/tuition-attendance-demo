@@ -1,0 +1,15 @@
+CREATE ROLE tuition_console LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+CREATE SCHEMA console_private;
+REVOKE ALL ON SCHEMA console_private FROM PUBLIC;
+CREATE TABLE console_private.login(singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),verifier text NOT NULL, attempts int NOT NULL DEFAULT 0,started timestamptz NOT NULL DEFAULT now());
+CREATE TABLE console_private.sessions(digest text PRIMARY KEY,expires timestamptz NOT NULL);
+GRANT USAGE ON SCHEMA tuition,console_private TO tuition_console;
+GRANT SELECT,UPDATE(attempts,started) ON console_private.login TO tuition_console;
+GRANT SELECT,INSERT,DELETE ON console_private.sessions TO tuition_console;
+GRANT SELECT,INSERT ON tuition.users,tuition.institutes,tuition.memberships TO tuition_console;
+GRANT UPDATE(active) ON tuition.memberships TO tuition_console;
+GRANT SELECT,INSERT,DELETE ON tuition.setup_requests TO tuition_console;
+GRANT SELECT(subject,email,active,activate_until), INSERT(subject,email,enrolled_secret,activation,activate_until),UPDATE(password_hash,salt,activation,activate_until,attempts) ON tuition.staff_auth TO tuition_console;
+GRANT SELECT(subject),DELETE ON tuition.staff_sessions TO tuition_console;
+GRANT INSERT(institute_id) ON tuition.institute_settings TO tuition_console;
+CREATE POLICY console_new_settings ON tuition.institute_settings FOR INSERT TO tuition_console WITH CHECK(true);

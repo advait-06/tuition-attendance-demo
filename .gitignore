@@ -10,3 +10,4 @@ infrastructure/.assets/
 *.backup-key
 
 /.amplify/
+/backend/src/owner-assets.js

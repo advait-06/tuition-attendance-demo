@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { manage, serve } from "./owner.mjs";
 import { pool } from "./dist/src/db.js";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -23,6 +24,8 @@ const call = (b) => manage(db, key, b);
 const { app, url } = await serve(db, key);
 try {
   await c.query("BEGIN");
+  await c.query(readFileSync("owner-role.sql", "utf8"));
+  await c.query("SET LOCAL ROLE tuition_console");
   const { origin, hash } = new URL(url);
   const post = (token) =>
     fetch(origin + "/manage", {
@@ -39,12 +42,14 @@ try {
   const { code } = await call({ op: "invite" });
   const email = randomUUID() + "@example.test";
   const digest = createHash("sha256").update(code).digest("hex");
+  await c.query("RESET ROLE");
   const id = (
     await c.query(
       "UPDATE tuition.setup_requests SET submitted=now(),email=$1,institute='Owner test',administrator='Test' WHERE digest=$2 RETURNING id",
       [email, digest],
     )
   ).rows[0].id;
+  await c.query("SET LOCAL ROLE tuition_console");
   const approve = { op: "approve", email, id };
   assert.equal((await call(approve)).code.length, 43);
   await assert.rejects(call(approve));
