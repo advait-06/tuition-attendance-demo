@@ -3,11 +3,10 @@ export const staffPage = `<!doctype html><html lang="en"><meta charset="utf-8"><
 <main><strong>Classroom · Preview</strong><h1>Staff sign-in</h1><form method="post">
 <label>Verified email<input id="email" type="email" required autocomplete="username"></label>
 <label>Password<input id="password" type="password" minlength="15" maxlength="128" required autocomplete="current-password"></label>
-<label>Authenticator code<input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
-<details><summary>First sign-in or teacher invitation</summary><p>For a new account, choose a password of at least 15 characters above. Add your setup key to your authenticator app and enter the activation code below.</p>
+<details><summary>First sign-in or teacher invitation</summary><p>For a new account, choose a password of at least 15 characters above. Enter the activation code below.</p>
 <label>Activation code<input id="activation" type="password" autocomplete="off" maxlength="43"></label>
 <label>Teacher invitation<input id="invite" type="password" autocomplete="off" maxlength="43"></label></details>
-<button>Sign in</button></form><p role="status"></p><p>For enrollment or a lost authenticator, contact your administrator.</p><hr><details id="newInstitute"><summary>Set up a new institute</summary>
+<button>Sign in</button></form><p role="status"></p><p>For enrollment or a password reset, contact your administrator.</p><p><a href="/kiosk.html" style="display:block;text-align:center;color:#226450;border:1px solid #226450;border-radius:8px;padding:.75rem;font-weight:600;text-decoration:none">Open attendance kiosk →</a></p><hr><details id="newInstitute"><summary>Set up a new institute</summary>
 <p>Use the private setup code from your service provider. Your details will be reviewed before access is granted. Do not enter any student names or biometric data.</p>
 <form id="setup" method="post">
 <label>Institute setup code<input id="ticket" required type="password" autocomplete="off" minlength="43" maxlength="43"></label>
@@ -100,14 +99,13 @@ export async function staffBrowser() {
       const r = await post("/api/staff/login", {
         email: get("email").value.trim(),
         password: get("password").value,
-        code: get("code").value,
         activation: get("activation").value.trim(),
       });
       if (!r.ok) {
         status.textContent =
           r.status === 429
             ? "Please wait and retry."
-            : "Sign-in failed. Check your details and use a fresh code. After five failed attempts wait 15 minutes.";
+            : "Sign-in failed. Check your details. After five failed attempts wait 15 minutes.";
         return;
       }
       client = (await r.json()).client;
@@ -138,10 +136,10 @@ export async function staffBrowser() {
       );
     } catch {
       status.textContent =
-        "Connection interrupted. Check your network and retry with a fresh code.";
+        "Connection interrupted. Check your network and retry.";
     } finally {
       button.disabled = false;
-      get("password").value = get("code").value = get("activation").value = "";
+      get("password").value = get("activation").value = "";
     }
   };
   button.disabled = false;

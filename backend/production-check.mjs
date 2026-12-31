@@ -34,7 +34,8 @@ try {
   assert.equal(login.status, 200);
   const page = await login.text();
   assert.doesNotMatch(page, /Preview|Sign-in is paused/);
-  assert.match(page, /Authenticator code/);
+  assert.doesNotMatch(page, /Authenticator code/);
+  assert.ok(page.includes("/kiosk.html"));
   assert.match(page, /src="\/auth.js"/);
   assert.equal((await fetch(url + "/api/v1/me/institutes")).status, 401);
   console.log(

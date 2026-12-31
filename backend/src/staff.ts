@@ -4,11 +4,10 @@ import {
   randomBytes,
   createHash,
   createCipheriv,
-  createDecipheriv,
   scrypt,
   timingSafeEqual,
 } from "node:crypto";
-import { Secret, TOTP } from "otpauth";
+import { Secret } from "otpauth";
 import { z } from "zod";
 import type { Pool } from "pg";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -29,7 +28,7 @@ const hashPassword = (password: string, salt: Buffer) =>
 const credentials = z.strictObject({
   email: z.email().max(254).toLowerCase(),
   password: z.string().min(15).max(128),
-  code: z.string().regex(/^\d{6}$/),
+  code: z.string().max(6).optional(),
   activation: z.string().max(43).default(""),
 });
 const name = "__Host-classroom";
@@ -100,31 +99,17 @@ export function staff(db: Pool, key: Buffer, origin: string) {
         await c.query("COMMIT");
         return;
       }
-      const box = a.enrolled_secret;
-      const dec = createDecipheriv("aes-256-gcm", key, box.subarray(0, 12));
-      dec.setAAD(Buffer.from(a.subject));
-      dec.setAuthTag(box.subarray(-16));
-      const secret = Buffer.concat([
-        dec.update(box.subarray(12, -16)),
-        dec.final(),
-      ]);
-      const otp = new TOTP({
-        secret: secret.toString(),
-        period: 30,
-        digits: 6,
-      });
-      secret.fill(0);
-      const timestamp = Date.now();
-      const delta = otp.validate({ token: data.code, timestamp, window: 1 });
-      const step = Math.floor(timestamp / 30000) + (delta ?? 0);
-      if (delta === null || step <= Number(a.last_step)) {
-        await c.query("COMMIT");
-        return;
+      if (a.password_hash) {
+        await c.query(
+          "UPDATE tuition.staff_auth SET attempts=0 WHERE subject=$1",
+          [a.subject],
+        );
+      } else {
+        await c.query(
+          "UPDATE tuition.staff_auth SET password_hash=$1,salt=$2,attempts=0,activation=NULL,activate_until=NULL WHERE subject=$3",
+          [derived, salt, a.subject],
+        );
       }
-      await c.query(
-        "UPDATE tuition.staff_auth SET password_hash=$1,salt=$2,last_step=$3,attempts=0,activation=NULL,activate_until=NULL WHERE subject=$4",
-        [derived, salt, step, a.subject],
-      );
       const token = random();
       await c.query("DELETE FROM tuition.staff_sessions WHERE expires<=now()");
       await c.query(

@@ -132,10 +132,6 @@ async function issue() {
       flag: "wx",
       mode: 0o600,
     });
-    writeFileSync(join(dest, "authenticator.txt"), data.base32, {
-      flag: "wx",
-      mode: 0o600,
-    });
     await c.query("COMMIT");
     console.log("Issued to private directory", dest);
   } catch (e) {

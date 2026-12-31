@@ -6,11 +6,11 @@ import {
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { TOTP } from "otpauth";
+
 import { api } from "../src/api.js";
 import { pool } from "../src/db.js";
 import { staff, enrollment } from "../src/staff.js";
-test("staff activation, mandatory TOTP, session binding, revocation and throttling", async () => {
+test("staff activation, password login, session binding, revocation and throttling", async () => {
   const owner = pool(true),
     db = pool(),
     subject = randomUUID(),
@@ -21,7 +21,7 @@ test("staff activation, mandatory TOTP, session binding, revocation and throttli
     subject,
     key,
   );
-  const otp = new TOTP({ secret: base32 });
+
   const email = subject + "@example.test",
     password = randomBytes(24).toString("hex");
   const post = (payload: Record<string, string>) =>
@@ -39,10 +39,13 @@ test("staff activation, mandatory TOTP, session binding, revocation and throttli
     const page = await server.inject("/login");
     assert.match(page.body, /<script src="\/auth\.js"><\/script>/);
     assert.match((await server.inject("/auth.js")).body, /\/api\/staff\/login/);
-    const code = otp.generate();
-    assert.equal((await post({ email, password, activation })).statusCode, 400);
-    assert.equal((await post({ email, password, code })).statusCode, 401);
-    const response = await post({ email, password, activation, code });
+
+    assert.equal(
+      (await post({ email, password, activation: "wrong" })).statusCode,
+      401,
+    );
+    assert.equal((await post({ email, password })).statusCode, 401);
+    const response = await post({ email, password, activation });
     assert.equal(response.statusCode, 200);
     const cookie = String(response.headers["set-cookie"]).split(";")[0];
     assert.match(
@@ -65,7 +68,7 @@ test("staff activation, mandatory TOTP, session binding, revocation and throttli
       ).statusCode,
       401,
     );
-    assert.equal((await post({ email, password, code })).statusCode, 401);
+    assert.equal((await post({ email, password })).statusCode, 200);
     assert.equal(
       (
         await server.inject({
@@ -77,24 +80,18 @@ test("staff activation, mandatory TOTP, session binding, revocation and throttli
       200,
     );
     assert.equal((await me()).statusCode, 401);
-    for (let i = 0; i < 4; i++)
+    for (let i = 0; i < 5; i++)
       assert.equal(
-        (await post({ email, password: password + "wrong", code })).statusCode,
+        (await post({ email, password: password + "wrong" })).statusCode,
         401,
       );
-    const future = otp.generate({ timestamp: Date.now() + 30000 });
-    assert.equal(
-      (await post({ email, password, code: future })).statusCode,
-      401,
-    );
+
+    assert.equal((await post({ email, password })).statusCode, 401);
     await owner.query(
       "UPDATE tuition.staff_auth SET window_start=now()-interval '16 minutes' WHERE subject=$1",
       [subject],
     );
-    assert.equal(
-      (await post({ email, password, code: future })).statusCode,
-      200,
-    );
+    assert.equal((await post({ email, password })).statusCode, 200);
   } finally {
     await owner.query("DELETE FROM tuition.staff_auth WHERE subject=$1", [
       subject,
@@ -114,7 +111,8 @@ test("production and preview have separate exact origins", async () => {
   try {
     const page = await app.inject("/login");
     assert.doesNotMatch(page.body, /Preview/);
-    assert.match(page.body, /Authenticator code/);
+    assert.doesNotMatch(page.body, /Authenticator code/);
+    assert.ok(page.body.includes("/kiosk.html"));
     for (const origin of [previewOrigin, productionOrigin + ".example.test"]) {
       assert.equal(
         (

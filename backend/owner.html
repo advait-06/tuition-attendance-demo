@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Classroom · Owner</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f1f6f4;
+      color: #172e29;
+      font: 16px/1.5 system-ui;
+      margin: 0;
+    }
+    main {
+      max-width: 980px;
+      margin: auto;
+      padding: 32px 5%;
+    }
+    header,
+    article {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    article {
+      border-top: 1px solid #dae6e1;
+      padding: 15px 0;
+    }
+    article span,
+    h1,
+    h2 {
+      flex: 1;
+      min-width: 200px;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    section,
+    aside {
+      background: white;
+      padding: 16px 22px;
+      border-radius: 16px;
+      margin: 18px 0;
+    }
+    button,
+    a {
+      font: inherit;
+      color: #13604b;
+      cursor: pointer;
+    }
+    button {
+      border: 1px solid #bad4ca;
+      background: white;
+      padding: 8px 13px;
+      border-radius: 9px;
+    }
+    #invite {
+      background: #135641;
+      color: white;
+    }
+    aside {
+      background: #fff2c9;
+      overflow-wrap: anywhere;
+    }
+    small {
+      color: #506b61;
+    }
+    code {
+      user-select: all;
+    }
+  </style>
+  <main>
+    <small>CLASSROOM / PRIVATE OWNER CONSOLE</small>
+    <header>
+      <h1>Institutes</h1>
+      <button id="refresh">Refresh</button
+      ><button id="invite">Generate setup code</button>
+    </header>
+    <a
+      href="https://tuition-attendance-demo.amplify.app/login#setup"
+      target="_blank"
+      rel="noreferrer"
+      >Institute signup ↗</a
+    >
+    ·
+    <a
+      href="https://tuition-attendance-demo.amplify.app/login"
+      target="_blank"
+      rel="noreferrer"
+      >Staff login ↗</a
+    >
+    <p id="status" role="status"></p>
+    <aside hidden>
+      <strong id="label"></strong>
+      <p><code></code></p>
+      Share privately. This code is shown once.
+      <button id="hide">Dismiss</button>
+    </aside>
+    <section>
+      <h2>New registrations</h2>
+      <div id="requests"></div>
+    </section>
+    <div id="schools"></div>
+    <small
+      >Session ends after 15 minutes. Close this tab when finished. Passwords
+      are never displayed.</small
+    >
+  </main>
+  <script src="/owner.js"></script>
+</html>
